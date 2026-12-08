@@ -1,0 +1,275 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1240" width="1600" height="1240" role="img" aria-labelledby="accessible-title" font-family="Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <title id="accessible-title">SuperAI 整体工作流程 · 设计讨论稿</title>
+  <defs>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#2459ae" />
+    </marker>
+    <marker id="arrow-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#0c7669" />
+    </marker>
+    <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#6544a4" />
+    </marker>
+    <marker id="arrow-amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#945811" />
+    </marker>
+    <marker id="arrow-rose" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#9e3d61" />
+    </marker>
+    <marker id="arrow-slate" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#536982" />
+    </marker>
+  </defs>
+  <rect width="1600" height="1240" fill="#f8fafc" />
+  <g>
+    <rect id="foundation" x="34" y="104" width="1532" height="126" rx="14" fill="#ffffff" stroke="#d2dce7" />
+    <rect id="control" x="34" y="250" width="1532" height="162" rx="14" fill="#ffffff" stroke="#d2dce7" />
+    <rect id="main" x="34" y="436" width="1532" height="244" rx="14" fill="#ffffff" stroke="#d2dce7" />
+    <rect id="L1" x="34" y="714" width="755" height="208" rx="14" fill="#ffffff" stroke="#d2dce7" />
+    <rect id="L2" x="811" y="714" width="755" height="208" rx="14" fill="#ffffff" stroke="#d2dce7" />
+    <rect id="L3" x="34" y="938" width="755" height="220" rx="14" fill="#ffffff" stroke="#d2dce7" />
+    <rect id="L4" x="811" y="938" width="755" height="220" rx="14" fill="#ffffff" stroke="#d2dce7" />
+  </g>
+  <g>
+    <g id="open-usb">
+      <path d="M398,177.0 L421,177.0" fill="none" stroke="#0c7669" stroke-width="1.65" marker-end="url(#arrow-teal)" />
+    </g>
+    <g id="ready">
+      <path d="M593.5,210 L593.5,239 L564.5,239 L564.5,293" fill="none" stroke="#536982" stroke-width="1.65" marker-end="url(#arrow-slate)" />
+    </g>
+    <g id="entry">
+      <path d="M343,338.0 L376,338.0" fill="none" stroke="#2459ae" stroke-width="1.65" marker-end="url(#arrow-blue)" />
+    </g>
+    <g id="record">
+      <path d="M753,338.0 L786,338.0" fill="none" stroke="#2459ae" stroke-width="1.65" marker-end="url(#arrow-blue)" />
+    </g>
+    <g id="choose">
+      <path d="M1159,338.0 L1192,338.0" fill="none" stroke="#2459ae" stroke-width="1.65" marker-end="url(#arrow-blue)" />
+    </g>
+    <g id="send">
+      <path d="M1369.0,383 L1369,473 L188,473 L188.0,485" fill="none" stroke="#2459ae" stroke-width="1.65" marker-end="url(#arrow-blue)" />
+    </g>
+    <g id="produced">
+      <path d="M323,531.0 L353,531.0" fill="none" stroke="#0c7669" stroke-width="1.65" marker-end="url(#arrow-teal)" />
+    </g>
+    <g id="delivery">
+      <path d="M619,531.0 L649,531.0" fill="none" stroke="#2459ae" stroke-width="1.65" marker-end="url(#arrow-blue)" />
+    </g>
+    <g id="return">
+      <path d="M486.0,577 L486,609 L1100,609 L1100.0,577" fill="none" stroke="#6544a4" stroke-width="1.65" marker-end="url(#arrow-purple)" />
+    </g>
+    <g id="code">
+      <path d="M792.0,577 L792,591 L1405.5,591 L1405.5,577" fill="none" stroke="#2459ae" stroke-width="1.65" marker-end="url(#arrow-blue)" stroke-dasharray="6 4" />
+    </g>
+    <g id="portable">
+      <path d="M1235,531.0 L1265,531.0" fill="none" stroke="#6544a4" stroke-width="1.65" marker-end="url(#arrow-purple)" />
+    </g>
+    <g id="cancel-loop">
+      <path d="M364,800.0 L418,800.0" fill="none" stroke="#9e3d61" stroke-width="1.65" marker-end="url(#arrow-rose)" stroke-dasharray="6 4" />
+    </g>
+    <g id="check-loop">
+      <path d="M1145,800.0 L1194,800.0" fill="none" stroke="#945811" stroke-width="1.65" marker-end="url(#arrow-amber)" stroke-dasharray="6 4" />
+    </g>
+    <g id="recheck">
+      <path d="M1369.0,838 L1369,855 L988,855 L988.0,838" fill="none" stroke="#945811" stroke-width="1.65" marker-end="url(#arrow-amber)" stroke-dasharray="6 4" />
+    </g>
+    <g id="adapt-loop">
+      <path d="M364,1025.0 L418,1025.0" fill="none" stroke="#2459ae" stroke-width="1.65" marker-end="url(#arrow-blue)" stroke-dasharray="6 4" />
+    </g>
+    <g id="memory-loop">
+      <path d="M1145,1025.0 L1194,1025.0" fill="none" stroke="#6544a4" stroke-width="1.65" marker-end="url(#arrow-purple)" stroke-dasharray="6 4" />
+    </g>
+    <g id="stop-trigger">
+      <path d="M188.0,577 L188,697 L209,697 L209.0,762" fill="none" stroke="#9e3d61" stroke-width="1.65" marker-end="url(#arrow-rose)" stroke-dasharray="6 4" />
+    </g>
+    <g id="gap-trigger">
+      <path d="M1495.42,577 L1495.42,697 L988,697 L988.0,762" fill="none" stroke="#945811" stroke-width="1.65" marker-end="url(#arrow-amber)" stroke-dasharray="6 4" />
+    </g>
+  </g>
+  <g>
+    <g id="usb">
+      <rect x="53" y="144" width="345" height="66" rx="10" fill="#eaf7f4" stroke="#0c7669" stroke-width="1.4" />
+      <text x="67" y="169" font-size="18" fill="#152438" font-weight="700">U 盘工作区</text>
+      <text x="67" y="192" font-size="14" fill="#475a72" font-weight="400">配置与凭据引用 · 计划 · 会话 · 个人资料</text>
+    </g>
+    <g id="bootstrap">
+      <rect x="421" y="144" width="345" height="66" rx="10" fill="#f0f4f8" stroke="#536982" stroke-width="1.4" />
+      <text x="435" y="169" font-size="18" fill="#152438" font-weight="700">Windows / Linux 启动</text>
+      <text x="435" y="192" font-size="14" fill="#475a72" font-weight="400">首次模型连接 → 主机环境检查与补齐</text>
+    </g>
+    <g id="mcp">
+      <rect x="789" y="144" width="345" height="66" rx="10" fill="#f3efff" stroke="#6544a4" stroke-width="1.4" />
+      <text x="803" y="169" font-size="18" fill="#152438" font-weight="700">MCP 共享工具</text>
+      <text x="803" y="192" font-size="14" fill="#475a72" font-weight="400">读取成果、工作交接与经验</text>
+    </g>
+    <g id="adapters">
+      <rect x="1157" y="144" width="389" height="66" rx="10" fill="#f0f4f8" stroke="#536982" stroke-width="1.4" />
+      <text x="1171" y="169" font-size="18" fill="#152438" font-weight="700">执行适配器</text>
+      <text x="1171" y="192" font-size="14" fill="#475a72" font-weight="400">终端 / Git / Codex / ZCode · 按能力接入</text>
+    </g>
+    <g id="user">
+      <rect x="53" y="293" width="290" height="90" rx="10" fill="#f0f4f8" stroke="#536982" stroke-width="1.4" />
+      <text x="67" y="318" font-size="18" fill="#152438" font-weight="700">用户</text>
+      <text x="67" y="341" font-size="14" fill="#475a72" font-weight="400">提出目标、继续任务或纠偏</text>
+      <text x="67" y="360" font-size="14" fill="#475a72" font-weight="400">明确要求时逐字转发</text>
+    </g>
+    <g id="chair">
+      <rect x="376" y="293" width="377" height="90" rx="10" fill="#edf4ff" stroke="#2459ae" stroke-width="1.4" />
+      <text x="390" y="318" font-size="18" fill="#152438" font-weight="700">司会 SuperAI</text>
+      <text x="390" y="341" font-size="14" fill="#475a72" font-weight="400">理解上下文 · 拆任务 · 选择工具</text>
+      <text x="390" y="360" font-size="14" fill="#475a72" font-weight="400">按需追问，查得到的信息先自己查</text>
+      <text x="687" y="317" font-size="13" fill="#2459ae" font-weight="700">已确认</text>
+    </g>
+    <g id="task">
+      <rect x="786" y="293" width="373" height="90" rx="10" fill="#f3efff" stroke="#6544a4" stroke-width="1.4" />
+      <text x="800" y="318" font-size="18" fill="#152438" font-weight="700">统一任务记录</text>
+      <text x="800" y="341" font-size="14" fill="#475a72" font-weight="400">计划、依赖、约束、派单原文与证据</text>
+      <text x="800" y="360" font-size="14" fill="#475a72" font-weight="400">按资料归属留主机或收进 U 盘</text>
+    </g>
+    <g id="dispatch">
+      <rect x="1192" y="293" width="354" height="90" rx="10" fill="#edf4ff" stroke="#2459ae" stroke-width="1.4" />
+      <text x="1206" y="318" font-size="18" fill="#152438" font-weight="700">决定执行方式</text>
+      <text x="1206" y="341" font-size="14" fill="#475a72" font-weight="400">直接操作 / 委派助手 / 并行独立任务</text>
+      <text x="1206" y="360" font-size="14" fill="#475a72" font-weight="400">需要拔盘继续 → 派驻 Ubuntu 子分身</text>
+    </g>
+    <g id="worker">
+      <rect x="53" y="485" width="270" height="92" rx="10" fill="#eaf7f4" stroke="#0c7669" stroke-width="1.4" />
+      <text x="67" y="510" font-size="18" fill="#152438" font-weight="700">执行与验收</text>
+      <text x="67" y="533" font-size="14" fill="#475a72" font-weight="400">本机工具或 Ubuntu 子分身</text>
+      <text x="67" y="552" font-size="14" fill="#475a72" font-weight="400">子分身拔盘后继续已接任务</text>
+      <text x="257" y="509" font-size="13" fill="#0c7669" font-weight="700">已确认</text>
+    </g>
+    <g id="result">
+      <rect x="353" y="485" width="266" height="92" rx="10" fill="#eaf7f4" stroke="#0c7669" stroke-width="1.4" />
+      <text x="367" y="510" font-size="18" fill="#152438" font-weight="700">主机结果</text>
+      <text x="367" y="533" font-size="14" fill="#475a72" font-weight="400">结论、阻塞及证据</text>
+      <text x="367" y="552" font-size="14" fill="#475a72" font-weight="400">写入预先登记的目录</text>
+    </g>
+    <g id="github">
+      <rect x="649" y="485" width="286" height="92" rx="10" fill="#edf4ff" stroke="#2459ae" stroke-width="1.4" />
+      <text x="663" y="510" font-size="18" fill="#152438" font-weight="700">GitHub 代码交付</text>
+      <text x="663" y="533" font-size="14" fill="#475a72" font-weight="400">项目现有 Review 与合入</text>
+      <text x="663" y="552" font-size="14" fill="#475a72" font-weight="400">查询目标分支和落地版本</text>
+    </g>
+    <g id="collect">
+      <rect x="965" y="485" width="270" height="92" rx="10" fill="#f3efff" stroke="#6544a4" stroke-width="1.4" />
+      <text x="979" y="510" font-size="18" fill="#152438" font-weight="700">插回原机收取</text>
+      <text x="979" y="533" font-size="14" fill="#475a72" font-weight="400">收计划、进度、决定和证据</text>
+      <text x="979" y="552" font-size="14" fill="#475a72" font-weight="400">按归属导入并给出回执</text>
+    </g>
+    <g id="resume">
+      <rect x="1265" y="485" width="281" height="92" rx="10" fill="#eaf7f4" stroke="#0c7669" stroke-width="1.4" />
+      <text x="1279" y="510" font-size="18" fill="#152438" font-weight="700">换机续作</text>
+      <text x="1279" y="533" font-size="14" fill="#475a72" font-weight="400">拉代码、读 U 盘、查依赖</text>
+      <text x="1279" y="552" font-size="14" fill="#475a72" font-weight="400">满足条件 → 派给本机执行器</text>
+    </g>
+    <g id="stop">
+      <rect x="54" y="762" width="310" height="76" rx="10" fill="#fff0f5" stroke="#9e3d61" stroke-width="1.4" />
+      <text x="68" y="787" font-size="18" fill="#152438" font-weight="700">用户在下游叫停</text>
+      <text x="68" y="810" font-size="14" fill="#475a72" font-weight="400">回司会说明停了什么、为什么</text>
+    </g>
+    <g id="steer">
+      <rect x="418" y="762" width="349" height="76" rx="10" fill="#fff0f5" stroke="#9e3d61" stroke-width="1.4" />
+      <text x="432" y="787" font-size="18" fill="#152438" font-weight="700">核对停止并重新派发</text>
+      <text x="432" y="810" font-size="14" fill="#475a72" font-weight="400">保留现场和更正，其他独立任务继续</text>
+    </g>
+    <g id="gap">
+      <rect x="831" y="762" width="314" height="76" rx="10" fill="#fff6e7" stroke="#945811" stroke-width="1.4" />
+      <text x="845" y="787" font-size="18" fill="#152438" font-weight="700">A 已返回 / 新机恢复</text>
+      <text x="845" y="810" font-size="14" fill="#475a72" font-weight="400">司会检查 B 所需代码、决定和证据</text>
+    </g>
+    <g id="fill">
+      <rect x="1194" y="762" width="350" height="76" rx="10" fill="#fff6e7" stroke="#945811" stroke-width="1.4" />
+      <text x="1208" y="787" font-size="18" fill="#152438" font-weight="700">缺项先补查</text>
+      <text x="1208" y="810" font-size="14" fill="#475a72" font-weight="400">能查就查，需要本人判断才提问</text>
+    </g>
+    <g id="capgap">
+      <rect x="54" y="986" width="310" height="78" rx="10" fill="#edf4ff" stroke="#2459ae" stroke-width="1.4" />
+      <text x="68" y="1011" font-size="18" fill="#152438" font-weight="700">发现接入缺口</text>
+      <text x="68" y="1034" font-size="14" fill="#475a72" font-weight="400">例如工具只能回传最终结果</text>
+    </g>
+    <g id="plugin">
+      <rect x="418" y="986" width="349" height="78" rx="10" fill="#edf4ff" stroke="#2459ae" stroke-width="1.4" stroke-dasharray="6 4" />
+      <text x="432" y="1011" font-size="18" fill="#152438" font-weight="700">按需试做适配器</text>
+      <text x="432" y="1034" font-size="14" fill="#475a72" font-weight="400">独立实例试跑，通过后启用或回退</text>
+      <text x="701" y="1010" font-size="13" fill="#2459ae" font-weight="700">待实测</text>
+    </g>
+    <g id="learn">
+      <rect x="831" y="986" width="314" height="78" rx="10" fill="#f3efff" stroke="#6544a4" stroke-width="1.4" />
+      <text x="845" y="1011" font-size="18" fill="#152438" font-weight="700">发现可复用的做法</text>
+      <text x="845" y="1034" font-size="14" fill="#475a72" font-weight="400">用户纠正、个人笔记或验收过的流程</text>
+    </g>
+    <g id="approve">
+      <rect x="1194" y="986" width="350" height="78" rx="10" fill="#f3efff" stroke="#6544a4" stroke-width="1.4" />
+      <text x="1208" y="1011" font-size="18" fill="#152438" font-weight="700">确认后写回长期配置</text>
+      <text x="1208" y="1034" font-size="14" fill="#475a72" font-weight="400">临时改动留主机，后续任务读取新规则</text>
+      <text x="1478" y="1010" font-size="13" fill="#6544a4" font-weight="700">已确认</text>
+    </g>
+  </g>
+  <g>
+    <g id="heading">
+      <text x="35" y="58" font-size="38" fill="#152438" font-weight="700">SuperAI 整体工作流程</text>
+    </g>
+    <g id="subtitle">
+      <text x="37" y="85" font-size="17" fill="#475a72" font-weight="400">设计讨论稿  ·  派单、执行、交付、接续与反馈</text>
+    </g>
+    <g id="foundation-title">
+      <text x="52" y="132" font-size="16" fill="#536982" font-weight="700">00  随身工作区与本机能力</text>
+    </g>
+    <g id="control-title">
+      <text x="52" y="278" font-size="16" fill="#536982" font-weight="700">01  统一入口与任务中枢</text>
+    </g>
+    <g id="main-title">
+      <text x="52" y="464" font-size="16" fill="#0c7669" font-weight="700">02  执行、交付与跨机接续</text>
+    </g>
+    <g id="parallel_note">
+      <text x="55" y="656" font-size="15" fill="#475a72" font-weight="400">主机验收、远端合入、U 盘收取各有记录。收取后可留用或撤收子分身。新机按下一项实际需要核对代码与证据。 </text>
+    </g>
+    <g id="L1-title">
+      <text x="52" y="742" font-size="16" fill="#9e3d61" font-weight="700">反馈 1  ·  下游叫停与重新对齐</text>
+    </g>
+    <g id="L1note">
+      <text x="54" y="889" font-size="14" fill="#475a72" font-weight="400">回到任务中枢，更新任务约束。</text>
+    </g>
+    <g id="L2-title">
+      <text x="829" y="742" font-size="16" fill="#945811" font-weight="700">反馈 2  ·  依赖检查与补证据</text>
+    </g>
+    <g id="L2note">
+      <text x="831" y="889" font-size="14" fill="#475a72" font-weight="400">依赖满足后直接派 B。证据不足时显示具体缺项。</text>
+    </g>
+    <g id="L3-title">
+      <text x="52" y="966" font-size="16" fill="#2459ae" font-weight="700">反馈 3  ·  工具能力补位</text>
+    </g>
+    <g id="L3note">
+      <text x="54" y="1124" font-size="14" fill="#475a72" font-weight="400">回到执行适配器，按实际支持的能力派单。</text>
+    </g>
+    <g id="L4-title">
+      <text x="829" y="966" font-size="16" fill="#6544a4" font-weight="700">反馈 4  ·  保存资料与更新长期做法</text>
+    </g>
+    <g id="L4note">
+      <text x="831" y="1124" font-size="14" fill="#475a72" font-weight="400">回到随身工作区。按反馈主动提炼经验属于后续阶段。</text>
+    </g>
+    <g id="legend">
+      <text x="36" y="1198" font-size="15" fill="#475a72" font-weight="400">已确认＝需求或操作规则   ·   待实测＝接入细节待验证   ·   虚线箭头＝证据或反馈流   ·   图中流程为设计方案</text>
+    </g>
+    <g id="send-caption">
+      <text x="595" y="468" font-size="12" fill="#2459ae" font-weight="400">将任务、上下文和验收要求交给执行端</text>
+    </g>
+    <g id="return-caption">
+      <text x="662" y="623" font-size="12" fill="#6544a4" font-weight="400">原机重新插盘后读取主机结果</text>
+    </g>
+    <g id="code-caption">
+      <text x="1125" y="586" font-size="12" fill="#2459ae" font-weight="400">新机按交付记录取代码</text>
+    </g>
+    <g id="recheck-caption">
+      <text x="1125" y="852" font-size="12" fill="#945811" font-weight="400">补齐后重查</text>
+    </g>
+    <g id="stop-trigger-caption">
+      <text x="215" y="698" font-size="12" fill="#9e3d61" font-weight="400">用户叫停</text>
+    </g>
+    <g id="gap-trigger-caption">
+      <text x="1200" y="694" font-size="12" fill="#945811" font-weight="400">依赖待核对</text>
+    </g>
+  </g>
+</svg>

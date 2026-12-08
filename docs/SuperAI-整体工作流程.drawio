@@ -1,0 +1,247 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="superai-workflow" name="SuperAI 整体工作流程">
+    <mxGraphModel page="1" pageWidth="1600" pageHeight="1240" grid="0" background="#f8fafc">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="heading" value="SuperAI 整体工作流程" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=38;fontColor=#152438;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="35" y="20" width="1500" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="设计讨论稿  ·  派单、执行、交付、接续与反馈" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=17;fontColor=#475a72;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="37" y="68" width="1500" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="foundation" value="" style="rounded=1;arcSize=5;fillColor=#ffffff;strokeColor=#d2dce7;movable=0;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="34" y="104" width="1532" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="foundation-title" value="00  随身工作区与本机能力" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=16;fontColor=#536982;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="116" width="1496" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="usb" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;U 盘工作区&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;配置与凭据引用 · 计划 · 会话 · 个人资料&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#eaf7f4;strokeColor=#0c7669;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="53" y="144" width="345" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="bootstrap" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;Windows / Linux 启动&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;首次模型连接 → 主机环境检查与补齐&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#f0f4f8;strokeColor=#536982;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="421" y="144" width="345" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;MCP 共享工具&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;读取成果、工作交接与经验&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#f3efff;strokeColor=#6544a4;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="789" y="144" width="345" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="adapters" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;执行适配器&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;终端 / Git / Codex / ZCode · 按能力接入&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#f0f4f8;strokeColor=#536982;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="1157" y="144" width="389" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="control" value="" style="rounded=1;arcSize=5;fillColor=#ffffff;strokeColor=#d2dce7;movable=0;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="34" y="250" width="1532" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="control-title" value="01  统一入口与任务中枢" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=16;fontColor=#536982;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="262" width="1496" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="user" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;用户&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;提出目标、继续任务或纠偏&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;明确要求时逐字转发&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#f0f4f8;strokeColor=#536982;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="53" y="293" width="290" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="chair" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;司会 SuperAI&lt;/b&gt;&lt;span style=&quot;float:right;color:#2459ae;font-size:13px&quot;&gt;已确认&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;理解上下文 · 拆任务 · 选择工具&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;按需追问，查得到的信息先自己查&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#edf4ff;strokeColor=#2459ae;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="376" y="293" width="377" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="task" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;统一任务记录&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;计划、依赖、约束、派单原文与证据&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;按资料归属留主机或收进 U 盘&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#f3efff;strokeColor=#6544a4;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="786" y="293" width="373" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="dispatch" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;决定执行方式&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;直接操作 / 委派助手 / 并行独立任务&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;需要拔盘继续 → 派驻 Ubuntu 子分身&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#edf4ff;strokeColor=#2459ae;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="1192" y="293" width="354" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="main" value="" style="rounded=1;arcSize=5;fillColor=#ffffff;strokeColor=#d2dce7;movable=0;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="34" y="436" width="1532" height="244" as="geometry" />
+        </mxCell>
+        <mxCell id="main-title" value="02  执行、交付与跨机接续" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=16;fontColor=#0c7669;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="448" width="1496" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="worker" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;执行与验收&lt;/b&gt;&lt;span style=&quot;float:right;color:#0c7669;font-size:13px&quot;&gt;已确认&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;本机工具或 Ubuntu 子分身&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;子分身拔盘后继续已接任务&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#eaf7f4;strokeColor=#0c7669;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="53" y="485" width="270" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="result" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;主机结果&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;结论、阻塞及证据&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;写入预先登记的目录&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#eaf7f4;strokeColor=#0c7669;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="353" y="485" width="266" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="github" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;GitHub 代码交付&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;项目现有 Review 与合入&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;查询目标分支和落地版本&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#edf4ff;strokeColor=#2459ae;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="649" y="485" width="286" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="collect" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;插回原机收取&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;收计划、进度、决定和证据&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;按归属导入并给出回执&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#f3efff;strokeColor=#6544a4;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="965" y="485" width="270" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="resume" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;换机续作&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;拉代码、读 U 盘、查依赖&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;满足条件 → 派给本机执行器&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#eaf7f4;strokeColor=#0c7669;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="485" width="281" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="parallel_note" value="主机验收、远端合入、U 盘收取各有记录。收取后可留用或撤收子分身。新机按下一项实际需要核对代码与证据。 " style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=15;fontColor=#475a72;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="55" y="641" width="1470" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="L1" value="" style="rounded=1;arcSize=5;fillColor=#ffffff;strokeColor=#d2dce7;movable=0;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="34" y="714" width="755" height="208" as="geometry" />
+        </mxCell>
+        <mxCell id="L1-title" value="反馈 1  ·  下游叫停与重新对齐" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=16;fontColor=#9e3d61;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="726" width="719" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="stop" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;用户在下游叫停&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;回司会说明停了什么、为什么&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#fff0f5;strokeColor=#9e3d61;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="54" y="762" width="310" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="steer" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;核对停止并重新派发&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;保留现场和更正，其他独立任务继续&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#fff0f5;strokeColor=#9e3d61;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="418" y="762" width="349" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="L1note" value="回到任务中枢，更新任务约束。" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=14;fontColor=#475a72;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="54" y="875" width="700" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="L2" value="" style="rounded=1;arcSize=5;fillColor=#ffffff;strokeColor=#d2dce7;movable=0;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="811" y="714" width="755" height="208" as="geometry" />
+        </mxCell>
+        <mxCell id="L2-title" value="反馈 2  ·  依赖检查与补证据" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=16;fontColor=#945811;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="829" y="726" width="719" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="gap" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;A 已返回 / 新机恢复&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;司会检查 B 所需代码、决定和证据&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#fff6e7;strokeColor=#945811;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="831" y="762" width="314" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="fill" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;缺项先补查&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;能查就查，需要本人判断才提问&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#fff6e7;strokeColor=#945811;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="1194" y="762" width="350" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="L2note" value="依赖满足后直接派 B。证据不足时显示具体缺项。" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=14;fontColor=#475a72;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="831" y="875" width="700" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="L3" value="" style="rounded=1;arcSize=5;fillColor=#ffffff;strokeColor=#d2dce7;movable=0;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="34" y="938" width="755" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="L3-title" value="反馈 3  ·  工具能力补位" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=16;fontColor=#2459ae;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="950" width="719" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="capgap" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;发现接入缺口&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;例如工具只能回传最终结果&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#edf4ff;strokeColor=#2459ae;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="54" y="986" width="310" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="plugin" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;按需试做适配器&lt;/b&gt;&lt;span style=&quot;float:right;color:#2459ae;font-size:13px&quot;&gt;待实测&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;独立实例试跑，通过后启用或回退&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#edf4ff;strokeColor=#2459ae;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="418" y="986" width="349" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="L3note" value="回到执行适配器，按实际支持的能力派单。" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=14;fontColor=#475a72;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="54" y="1110" width="700" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="L4" value="" style="rounded=1;arcSize=5;fillColor=#ffffff;strokeColor=#d2dce7;movable=0;connectable=0;" vertex="1" parent="1">
+          <mxGeometry x="811" y="938" width="755" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="L4-title" value="反馈 4  ·  保存资料与更新长期做法" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=16;fontColor=#6544a4;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="829" y="950" width="719" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="learn" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;发现可复用的做法&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;用户纠正、个人笔记或验收过的流程&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#f3efff;strokeColor=#6544a4;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="831" y="986" width="314" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="approve" value="&lt;div style=&quot;font-size:18px&quot;&gt;&lt;b&gt;确认后写回长期配置&lt;/b&gt;&lt;span style=&quot;float:right;color:#6544a4;font-size:13px&quot;&gt;已确认&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#475a72&quot;&gt;临时改动留主机，后续任务读取新规则&lt;/div&gt;" style="rounded=1;arcSize=12;html=1;align=left;verticalAlign=middle;spacingLeft=13;spacingRight=11;fillColor=#f3efff;strokeColor=#6544a4;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontColor=#152438;" vertex="1" parent="1">
+          <mxGeometry x="1194" y="986" width="350" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="L4note" value="回到随身工作区。按反馈主动提炼经验属于后续阶段。" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=14;fontColor=#475a72;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="831" y="1110" width="710" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="已确认＝需求或操作规则   ·   待实测＝接入细节待验证   ·   虚线箭头＝证据或反馈流   ·   图中流程为设计方案" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=15;fontColor=#475a72;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="36" y="1183" width="1525" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="open-usb" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#0c7669;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="usb" target="bootstrap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ready" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#536982;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="bootstrap" target="chair">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="593.5" y="239" />
+              <mxPoint x="564.5" y="239" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="entry" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#2459ae;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="user" target="chair">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="record" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#2459ae;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="chair" target="task">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="choose" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#2459ae;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="task" target="dispatch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="send" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#2459ae;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="dispatch" target="worker">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1369" y="473" />
+              <mxPoint x="188" y="473" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="send-caption" value="将任务、上下文和验收要求交给执行端" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=12;fontColor=#2459ae;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="595" y="456" width="300" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="produced" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#0c7669;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="worker" target="result">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="delivery" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#2459ae;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="result" target="github">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="return" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#6544a4;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="1" source="result" target="collect">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="486" y="609" />
+              <mxPoint x="1100" y="609" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="return-caption" value="原机重新插盘后读取主机结果" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=12;fontColor=#6544a4;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="662" y="611" width="300" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="code" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#2459ae;exitX=0.5;exitY=1;entryX=0.5;entryY=1;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="github" target="resume">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="792" y="591" />
+              <mxPoint x="1405.5" y="591" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="code-caption" value="新机按交付记录取代码" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=12;fontColor=#2459ae;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1125" y="574" width="300" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="portable" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#6544a4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="collect" target="resume">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cancel-loop" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#9e3d61;exitX=1;exitY=0.5;entryX=0;entryY=0.5;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="stop" target="steer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="check-loop" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#945811;exitX=1;exitY=0.5;entryX=0;entryY=0.5;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="gap" target="fill">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="recheck" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#945811;exitX=0.5;exitY=1;entryX=0.5;entryY=1;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="fill" target="gap">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1369" y="855" />
+              <mxPoint x="988" y="855" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="recheck-caption" value="补齐后重查" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=12;fontColor=#945811;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1125" y="840" width="300" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="adapt-loop" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#2459ae;exitX=1;exitY=0.5;entryX=0;entryY=0.5;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="capgap" target="plugin">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="memory-loop" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#6544a4;exitX=1;exitY=0.5;entryX=0;entryY=0.5;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="learn" target="approve">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="stop-trigger" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#9e3d61;exitX=0.5;exitY=1;entryX=0.5;entryY=0;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="worker" target="stop">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="188" y="697" />
+              <mxPoint x="209" y="697" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="stop-trigger-caption" value="用户叫停" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=12;fontColor=#9e3d61;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="215" y="686" width="300" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="gap-trigger" value="" style="endArrow=block;endFill=1;strokeWidth=1.6;strokeColor=#945811;exitX=0.82;exitY=1;entryX=0.5;entryY=0;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="resume" target="gap">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1495.42" y="697" />
+              <mxPoint x="988" y="697" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gap-trigger-caption" value="依赖待核对" style="text;align=left;verticalAlign=middle;spacing=0;fontFamily=Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif;fontSize=12;fontColor=#945811;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="682" width="300" height="19" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,121 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="940" viewBox="0 0 1080 940" role="img" aria-labelledby="svgtitle" font-family="Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+  <title id="svgtitle">SuperAI 首版跨机续作流程 · 纸面推演</title>
+  <rect width="1080" height="940" fill="#f6f8fb" />
+  <text x="64" y="68" font-size="35" fill="#17273b" font-weight="700" text-anchor="start" id="title">SuperAI 首版跨机续作流程</text>
+  <text x="64" y="100" font-size="18" fill="#455a71" font-weight="400" text-anchor="start" id="subtitle">纸面推演 · 示例项目 · 第 7、8 项为示例</text>
+  <text x="64" y="132" font-size="15" fill="#136f66" font-weight="700" text-anchor="start" id="main_heading">主路径</text>
+  <text x="610" y="132" font-size="15" fill="#8b5716" font-weight="700" text-anchor="start" id="branch_heading">异常分支与验证点</text>
+  <defs>
+    <marker id="main" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#267a71" />
+    </marker>
+    <marker id="branch" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#8b5716" />
+    </marker>
+    <marker id="feedback" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#6147a4" />
+    </marker>
+  </defs>
+  <g id="assign">
+    <rect x="64" y="148" width="390" height="94" rx="13" fill="#ebf6f4" stroke="#136f66" stroke-width="1.6" />
+    <text x="84" y="171" font-size="13" fill="#136f66" font-weight="700" text-anchor="start">已确认</text>
+    <text x="84" y="198" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">01  派发第 7 项</text>
+    <text x="84" y="223" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">Ubuntu 接单，盘上登记任务与成果位置</text>
+  </g>
+  <g id="run">
+    <rect x="64" y="284" width="390" height="94" rx="13" fill="#ebf6f4" stroke="#136f66" stroke-width="1.6" />
+    <text x="84" y="307" font-size="13" fill="#136f66" font-weight="700" text-anchor="start">已确认</text>
+    <text x="84" y="334" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">02  拔盘后继续执行</text>
+    <text x="84" y="359" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">子分身把结果与验收证据写到工作机</text>
+  </g>
+  <g id="deliver">
+    <rect x="64" y="420" width="390" height="94" rx="13" fill="#ebf6f4" stroke="#136f66" stroke-width="1.6" />
+    <text x="84" y="443" font-size="13" fill="#136f66" font-weight="700" text-anchor="start">已确认</text>
+    <text x="84" y="470" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">03  流水线 Review 与合入</text>
+    <text x="84" y="495" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">检查通过后合入约定的 GitHub 分支</text>
+  </g>
+  <g id="collect">
+    <rect x="64" y="556" width="390" height="94" rx="13" fill="#ebf6f4" stroke="#136f66" stroke-width="1.6" />
+    <text x="84" y="579" font-size="13" fill="#136f66" font-weight="700" text-anchor="start">已确认</text>
+    <text x="84" y="606" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">04  插回原机，收取上下文</text>
+    <text x="84" y="631" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">将获准携带的计划、进度和证据写入盘</text>
+  </g>
+  <g id="resume">
+    <rect x="64" y="692" width="390" height="94" rx="13" fill="#ebf6f4" stroke="#136f66" stroke-width="1.6" />
+    <text x="84" y="715" font-size="13" fill="#136f66" font-weight="700" text-anchor="start">已确认</text>
+    <text x="84" y="742" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">05  换机核对并续作</text>
+    <text x="84" y="767" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">取得代码，核对第 8 项依赖，再派发</text>
+  </g>
+  <g id="ack">
+    <rect x="610" y="148" width="390" height="94" rx="13" fill="#fff6e6" stroke="#8b5716" stroke-width="1.6" stroke-dasharray="6 4" />
+    <text x="630" y="171" font-size="13" fill="#8b5716" font-weight="700" text-anchor="start">待讨论</text>
+    <text x="630" y="198" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">接单回执丢失</text>
+    <text x="630" y="223" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">用原任务标识查接单；状态不明先核对</text>
+  </g>
+  <g id="host">
+    <rect x="610" y="284" width="390" height="94" rx="13" fill="#fff6e6" stroke="#8b5716" stroke-width="1.6" stroke-dasharray="6 4" />
+    <text x="630" y="307" font-size="13" fill="#8b5716" font-weight="700" text-anchor="start">待实测</text>
+    <text x="630" y="334" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">拔盘或锁屏导致执行中断</text>
+    <text x="630" y="359" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">实测运行目录、凭据与网络是否独立</text>
+  </g>
+  <g id="review">
+    <rect x="610" y="420" width="390" height="94" rx="13" fill="#fff6e6" stroke="#8b5716" stroke-width="1.6" stroke-dasharray="6 4" />
+    <text x="630" y="443" font-size="13" fill="#8b5716" font-weight="700" text-anchor="start">待实测</text>
+    <text x="630" y="470" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">评审失败、等待或状态未知</text>
+    <text x="630" y="495" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">保留原机结果，重新核对交付证据</text>
+  </g>
+  <g id="retry">
+    <rect x="610" y="556" width="390" height="94" rx="13" fill="#fff6e6" stroke="#8b5716" stroke-width="1.6" stroke-dasharray="6 4" />
+    <text x="630" y="579" font-size="13" fill="#8b5716" font-weight="700" text-anchor="start">待讨论</text>
+    <text x="630" y="606" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">收取中途拔盘或写满</text>
+    <text x="630" y="631" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">保留主机原件与盘上上一份完整记录</text>
+  </g>
+  <g id="missing">
+    <rect x="610" y="692" width="390" height="94" rx="13" fill="#fff6e6" stroke="#8b5716" stroke-width="1.6" stroke-dasharray="6 4" />
+    <text x="630" y="715" font-size="13" fill="#8b5716" font-weight="700" text-anchor="start">待讨论</text>
+    <text x="630" y="742" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">新机缺代码、决定或验收证据</text>
+    <text x="630" y="767" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">指出缺项；从获准来源补齐后再检查</text>
+  </g>
+  <g id="e1">
+    <path d="M259,242 L259,284" fill="none" stroke="#267a71" stroke-width="1.7" marker-end="url(#main)" />
+    <text x="272" y="268" font-size="13" fill="#267a71" font-weight="500" text-anchor="start">确认接单后拔盘</text>
+  </g>
+  <g id="e2">
+    <path d="M259,378 L259,420" fill="none" stroke="#267a71" stroke-width="1.7" marker-end="url(#main)" />
+    <text x="272" y="404" font-size="13" fill="#267a71" font-weight="500" text-anchor="start">原机结果已保存</text>
+  </g>
+  <g id="e3">
+    <path d="M259,514 L259,556" fill="none" stroke="#267a71" stroke-width="1.7" marker-end="url(#main)" />
+    <text x="272" y="540" font-size="13" fill="#267a71" font-weight="500" text-anchor="start">下次回到工作机</text>
+  </g>
+  <g id="e4">
+    <path d="M259,650 L259,692" fill="none" stroke="#267a71" stroke-width="1.7" marker-end="url(#main)" />
+    <text x="272" y="676" font-size="13" fill="#267a71" font-weight="500" text-anchor="start">带盘换机</text>
+  </g>
+  <g id="b1">
+    <path d="M454,195 L610,195" fill="none" stroke="#8b5716" stroke-width="1.7" marker-end="url(#branch)" />
+    <text x="532" y="187" font-size="13" fill="#8b5716" font-weight="500" text-anchor="middle">已接单但未回执</text>
+  </g>
+  <g id="b2">
+    <path d="M454,331 L610,331" fill="none" stroke="#8b5716" stroke-width="1.7" marker-end="url(#branch)" />
+    <text x="532" y="323" font-size="13" fill="#8b5716" font-weight="500" text-anchor="middle">运行中断</text>
+  </g>
+  <g id="b3">
+    <path d="M454,467 L610,467" fill="none" stroke="#8b5716" stroke-width="1.7" marker-end="url(#branch)" />
+    <text x="532" y="459" font-size="13" fill="#8b5716" font-weight="500" text-anchor="middle">交付未证实</text>
+  </g>
+  <g id="b4">
+    <path d="M454,603 L610,603" fill="none" stroke="#8b5716" stroke-width="1.7" marker-end="url(#branch)" />
+    <text x="532" y="595" font-size="13" fill="#8b5716" font-weight="500" text-anchor="middle">盘上写入中断</text>
+  </g>
+  <g id="b5">
+    <path d="M454,739 L610,739" fill="none" stroke="#8b5716" stroke-width="1.7" marker-end="url(#branch)" />
+    <text x="532" y="731" font-size="13" fill="#8b5716" font-weight="500" text-anchor="middle">依赖未齐</text>
+  </g>
+  <g id="f1">
+    <path d="M805,786 L805,839 L259,839 L259,786" fill="none" stroke="#6147a4" stroke-width="1.7" marker-end="url(#feedback)" />
+    <text x="532" y="830" font-size="13" fill="#6147a4" font-weight="500" text-anchor="middle">补齐缺项 → 回到续作检查</text>
+  </g>
+  <text x="64" y="892" font-size="15" fill="#455a71" font-weight="400" text-anchor="start" id="legend">图例    实线框＝已确认需求    ·    虚线框＝待讨论或待实测    ·    紫色回流＝补证据后重查</text>
+</svg>
