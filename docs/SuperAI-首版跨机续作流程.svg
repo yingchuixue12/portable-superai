@@ -56,7 +56,7 @@
   <g id="host">
     <rect x="610" y="284" width="390" height="94" rx="13" fill="#fff6e6" stroke="#8b5716" stroke-width="1.6" stroke-dasharray="6 4" />
     <text x="630" y="307" font-size="13" fill="#8b5716" font-weight="700" text-anchor="start">待实测</text>
-    <text x="630" y="334" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">拔盘或锁屏导致执行中断</text>
+    <text x="630" y="334" font-size="22" fill="#17273b" font-weight="700" text-anchor="start">拔盘后执行能否继续</text>
     <text x="630" y="359" font-size="15" fill="#455a71" font-weight="400" text-anchor="start">实测运行目录、凭据与网络是否独立</text>
   </g>
   <g id="review">
