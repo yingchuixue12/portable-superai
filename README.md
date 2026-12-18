@@ -6,6 +6,8 @@ SuperAI 统一保存项目上下文、原始要求、实际派单和执行结果
 
 ## 设计入口
 
+- [项目总台账及当前进度](docs/SuperAI-项目总台账.md)
+
 - [架构定案与实施顺序](docs/SuperAI-架构定案与实施顺序.md)
 - [API 合同](contracts/README.md)及[生成参考](docs/SuperAI-v1-API参考.md)
 - [首版接口契约与验收用例](docs/SuperAI-首版接口契约与验收用例.md)
