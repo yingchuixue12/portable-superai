@@ -1,0 +1,3 @@
+Read config.json in this synthetic checkout. Check that version is 2.
+Apply the collected decision to the values in the file. Reply with the result
+on one line. Keep the checkout read-only.

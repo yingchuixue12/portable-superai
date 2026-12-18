@@ -41,7 +41,9 @@ def check_acceptance_mapping():
 
 def main():
     documents = sorted(
-        [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), *(ROOT / ".github").rglob("*.md")]
+        [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"),
+         *(ROOT / "contracts").rglob("*.md"), *(ROOT / "prototype").rglob("*.md"),
+         *(ROOT / ".github").rglob("*.md")]
     )
     errors = check_links(documents) + check_acceptance_mapping()
     if errors:
