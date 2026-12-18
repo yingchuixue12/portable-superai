@@ -1,7 +1,8 @@
 """Read Codex rollouts and inventory their metadata without modifying source files."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import contextmanager
+from datetime import datetime
 import hashlib
 import io
 import json
@@ -143,6 +144,17 @@ def visible_message(record):
     return kind, role, text
 
 
+def same_visible_event(first, second):
+    if first == second:
+        return True
+    try:
+        left = datetime.fromisoformat(first.replace("Z", "+00:00"))
+        right = datetime.fromisoformat(second.replace("Z", "+00:00"))
+        return abs((left - right).total_seconds()) <= 5
+    except (ValueError, TypeError):
+        return False
+
+
 def read_session(files):
     session_id = None
     messages = []
@@ -171,14 +183,14 @@ def read_session(files):
         if not file_session or (session_id and file_session != session_id):
             raise HistoryError("每个文件需有一致的 session_meta.id，一次导入一个会话")
         session_id = file_session
-        unmatched = Counter()
+        unmatched = defaultdict(list)
         occurrences = Counter()
         for kind, role, text, timestamp, location, line_number in candidates:
             other = ("response" if kind == "event" else "event", role, text)
-            if unmatched[other]:
-                unmatched[other] -= 1
+            if unmatched[other] and same_visible_event(unmatched[other][-1], timestamp):
+                unmatched[other].pop()
                 continue
-            unmatched[(kind, role, text)] += 1
+            unmatched[(kind, role, text)].append(timestamp)
             key = (timestamp, role, text)
             occurrence = occurrences[key]
             occurrences[key] += 1

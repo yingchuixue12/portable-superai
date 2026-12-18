@@ -28,7 +28,7 @@ class HistoryTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="superai history ")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         self.file = self.root / "sessions" / "2026" / "rollout-01.jsonl"
         write_session(self.file, "synthetic", ["独立项目历史", "下一步做接口验证"])
 
@@ -53,6 +53,15 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(codex_history.read_session([self.file])[2], 1)
         self.file.write_bytes(original + record + b"\n")
         self.assertEqual(codex_history.read_session([self.file])[1][-1]["text"], "中文尾部")
+
+    def test_identical_text_in_different_turns_is_not_dropped_as_duplicate_format(self):
+        rows = [{"type": "session_meta", "payload": {"id": "synthetic"}},
+                {"timestamp": "2026-12-19T01:00:00Z", "type": "response_item", "payload": {
+                    "type": "message", "role": "user", "content": [{"type": "input_text", "text": "继续"}]}},
+                {"timestamp": "2026-12-19T01:05:00Z", "type": "event_msg", "payload": {
+                    "type": "user_message", "message": "继续"}}]
+        self.file.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+        self.assertEqual(len(codex_history.read_session([self.file])[1]), 2)
 
     def test_compressed_equivalent_and_corruption(self):
         if not shutil.which("zstd"):
@@ -136,15 +145,24 @@ class HistoryTests(unittest.TestCase):
         self.assertGreater(end, start)
         self.assertEqual(chosen[0]["text"], messages[0]["text"][start:end])
 
+    def test_explicit_context_is_complete_or_rejected_before_dispatch(self):
+        messages = [{"id": 1, "role": "user", "text": "x" * 15000, "source": "synthetic"}]
+        with self.assertRaises(superai.UserError):
+            superai.choose_context(messages, "task", 1000, [1])
+        chosen, manifest = superai.choose_context(messages, "task", 20000, [1])
+        self.assertEqual(chosen[0]["text"], messages[0]["text"])
+        self.assertFalse(manifest["truncated"])
+
     def test_existing_v1_database_migrates_without_losing_history(self):
         store = self.root / "original.db"
         with closing(sqlite3.connect(store)) as db, db:
             db.execute(f"PRAGMA application_id={superai.APPLICATION_ID}")
             db.execute("PRAGMA user_version=1")
             db.execute("CREATE TABLE runs(id TEXT PRIMARY KEY)")
+            db.execute("CREATE TABLE messages(id INTEGER PRIMARY KEY)")
             db.execute("INSERT INTO runs VALUES('old-run')")
         with superai.database(store) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
             self.assertEqual(db.execute("SELECT id FROM runs").fetchone()[0], "old-run")
             self.assertIsNone(db.execute("SELECT context_selection FROM runs").fetchone()[0])
 

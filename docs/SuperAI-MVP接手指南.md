@@ -44,6 +44,26 @@ python3 superai.py project --project my-project --workspace /新的项目目录 
 
 备份包含项目、导入文字、任务、实际提示词及已保存回答。原生执行日志和项目源码保留在原位置。备份标记为历史只读，避免把同一任务从备份再次执行。迁移项目目录要求先核对该项目的未知执行。
 
+## 在新目录接回上下文
+
+把 history-only 备份带到新环境，另行取得项目源码后，指定实际工作目录接收。来源项目须已经核对完未知执行。
+
+```sh
+python3 superai.py --database /私有目录/new-host.db receive-history --source /私有目录/history-backup.db --project my-project --workspace /本机项目目录
+python3 superai.py --database /私有目录/new-host.db chat --project my-project
+```
+
+项目历史和已保存回答会接回，新任务使用新的尝试标识。原始运行记录可直接从备份 inspect 查询。
+
+## 显式记录和撤回
+
+```sh
+python3 superai.py note --project my-project --id decision-001 --text "这次确认的项目决定"
+python3 superai.py revoke --project my-project --message 消息ID --reason "该条目已过期"
+```
+
+history 提供消息 ID 及撤回标记。被撤回的条目从未来上下文选择中排除，已有记录及过去的实际提示词保留。修订内容使用新笔记 ID。
+
 ## 自行验收
 
 下面命令创建一个全新的独立目录，并用本机 Codex 实际调用两次。预期结果依次为 MVP=21、MVP=22，最后显示 PASS。

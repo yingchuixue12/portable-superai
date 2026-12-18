@@ -19,7 +19,7 @@ class MvpTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="superai mvp ")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         self.store = self.root / "private" / "context.db"
         self.workspace = self.root / "project with spaces"
         self.workspace.mkdir()
@@ -142,7 +142,7 @@ class MvpTests(unittest.TestCase):
         self.cli("project", "--project", "other", "--workspace", str(self.workspace), "--boundary", "personal")
         self.assertEqual(self.cli("import-codex", "--project", "other", "--file", str(self.source))[0], 2)
         second = self.root / "second.jsonl"
-        second.write_text(self.source.read_text().replace("synthetic-session", "other-session"), encoding="utf-8")
+        second.write_text(self.source.read_text(encoding="utf-8").replace("synthetic-session", "other-session"), encoding="utf-8")
         self.assertEqual(self.cli("import-codex", "--project", "demo", "--file", str(self.source),
                                   "--file", str(second))[0], 2)
         self.assertEqual(self.cli("project", "--project", "company", "--workspace", str(self.workspace),

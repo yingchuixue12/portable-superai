@@ -21,7 +21,7 @@ class ExecutionTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="superai execution ")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         self.store = self.root / "context.db"
         self.workspace = self.root / "workspace"
         self.workspace.mkdir()
@@ -58,6 +58,26 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(superai.reconcile(self.store, "A"), recovered)
         messages = superai.history(self.store, "demo")["messages"]
         self.assertEqual(sum(row["role"] == "assistant" for row in messages), 1)
+
+    def test_real_sqlite_abort_rolls_back_state_and_answer_then_receipt_recovers(self):
+        self.reserve()
+        with superai.database(self.store) as db:
+            db.execute("CREATE TRIGGER abort_answer BEFORE INSERT ON messages "
+                       "WHEN NEW.role='assistant' BEGIN SELECT RAISE(ABORT,'synthetic storage failure'); END")
+
+        def external(command, **kwargs):
+            Path(command[command.index("-o") + 1]).write_text("TRANSACTION_OK", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(superai.shutil, "which", return_value="codex"),                 patch.object(superai.subprocess, "run", side_effect=external):
+            with self.assertRaises(superai.sqlite3.IntegrityError):
+                superai.execute_run(self.store, "A")
+        self.assertEqual(superai.inspect(self.store, "A")["state"], "unknown")
+        self.assertEqual(len(superai.history(self.store, "demo")["messages"]), 1)
+        with superai.database(self.store) as db:
+            db.execute("DROP TRIGGER abort_answer")
+        self.assertEqual(superai.reconcile(self.store, "A")["answer"], "TRANSACTION_OK")
+        self.assertEqual(len(superai.history(self.store, "demo")["messages"]), 2)
 
     def test_worker_start_without_completion_cannot_be_restarted(self):
         record = self.reserve()
