@@ -25,6 +25,7 @@ python superai.py --database /path/to/private/context.db inspect --attempt task-
 - [项目总台账及当前进度](docs/SuperAI-项目总台账.md)
 
 - [架构定案与实施顺序](docs/SuperAI-架构定案与实施顺序.md)
+- [ZCode CLI 接入定案](docs/SuperAI-ZCode接入定案.md)
 - [API 合同](contracts/README.md)及[生成参考](docs/SuperAI-v1-API参考.md)
 - [首版接口契约与验收用例](docs/SuperAI-首版接口契约与验收用例.md)
 - [需求草案](docs/随身开发环境-需求草案.md)
