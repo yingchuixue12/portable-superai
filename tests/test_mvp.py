@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import sqlite3
+import os
 import subprocess
 import sys
 import tempfile
@@ -170,6 +171,18 @@ class MvpTests(unittest.TestCase):
             self.assertEqual(status, 1)
             self.assertEqual(result["state"], "failed")
         self.assertEqual(self.cli("inspect", "--attempt", "failed")[1]["state"], "failed")
+
+    @unittest.skipUnless(os.name == "posix", "POSIX private storage modes")
+    def test_private_database_creation_and_existing_mode_tightening(self):
+        self.assertEqual(self.store.stat().st_mode & 0o777, 0o600)
+        loose = self.root / "loose.db"
+        loose.touch(mode=0o666)
+        loose.chmod(0o644)
+        with closing(sqlite3.connect(loose)) as db, db:
+            db.execute("CREATE TABLE unrelated(value)")
+        with self.assertRaises(superai.UserError):
+            superai.register(loose, "demo", self.workspace, "personal")
+        self.assertEqual(loose.stat().st_mode & 0o777, 0o600)
 
     def test_unrelated_database_is_preserved(self):
         path = self.root / "unrelated.db"

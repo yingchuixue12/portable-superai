@@ -16,6 +16,16 @@ class UserError(ValueError):
     pass
 
 
+def sync_directory(path):
+    """Make a newly created file's directory entry durable on Linux."""
+    if os.name == "posix":
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+
 def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
 
@@ -32,9 +42,14 @@ def database(path, allow_archive=False):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     try:
         descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.fchmod(descriptor, 0o600)
+        os.fsync(descriptor)
         os.close(descriptor)
+        sync_directory(path.parent)
     except FileExistsError:
         pass
+    if os.name == "posix":
+        os.chmod(path, 0o600)
     db = sqlite3.connect(path, timeout=10, isolation_level=None)
     db.row_factory = sqlite3.Row
     try:
@@ -47,9 +62,10 @@ def database(path, allow_archive=False):
             if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
                 raise UserError("该文件已包含其他数据库，请选择独立资料库")
             db.execute(f"PRAGMA application_id={APPLICATION_ID}")
-            db.execute("PRAGMA user_version=1")
+            db.execute("PRAGMA user_version=5")
             statements = [
-                "CREATE TABLE projects (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, boundary TEXT NOT NULL)",
+                "CREATE TABLE projects (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, boundary TEXT NOT NULL, "
+                "mode TEXT NOT NULL DEFAULT 'active')",
                 "CREATE TABLE sessions (id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id))",
                 "CREATE TABLE messages (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), "
                 "role TEXT NOT NULL, text TEXT NOT NULL, source TEXT NOT NULL UNIQUE, observed_at TEXT NOT NULL, "
@@ -57,7 +73,10 @@ def database(path, allow_archive=False):
                 "CREATE TABLE runs (id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), "
                 "task TEXT NOT NULL, workspace TEXT NOT NULL, context_ids TEXT NOT NULL, prompt TEXT NOT NULL, "
                 "prompt_hash TEXT NOT NULL, state TEXT NOT NULL, answer TEXT, diagnostic TEXT, "
-                "output_dir TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+                "output_dir TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, "
+                "context_selection TEXT, execution TEXT)",
+                "CREATE TABLE revocations (message_id INTEGER PRIMARY KEY REFERENCES messages(id), "
+                "reason TEXT NOT NULL, observed_at TEXT NOT NULL)",
                 "CREATE UNIQUE INDEX active_project ON runs(project) WHERE state='unknown'",
             ]
             for statement in statements:
@@ -66,7 +85,7 @@ def database(path, allow_archive=False):
             raise UserError("资料库类型或版本不支持，请保留原文件；历史备份只允许查询")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if application_id == ARCHIVE_ID and allow_archive:
-            if version not in (3, 4):
+            if version not in (3, 4, 5):
                 raise UserError("历史备份版本不支持")
             yield db
             db.commit()
@@ -83,7 +102,11 @@ def database(path, allow_archive=False):
             db.execute("CREATE TABLE revocations(message_id INTEGER PRIMARY KEY REFERENCES messages(id), "
                        "reason TEXT NOT NULL, observed_at TEXT NOT NULL)")
             db.execute("PRAGMA user_version=4")
-        elif version != 4:
+            version = 4
+        if version == 4:
+            db.execute("ALTER TABLE projects ADD COLUMN mode TEXT NOT NULL DEFAULT 'active'")
+            db.execute("PRAGMA user_version=5")
+        elif version != 5:
             raise UserError("资料库类型或版本不支持，请保留原文件")
         yield db
         db.commit()
@@ -99,7 +122,9 @@ def project_record(db, project):
     row = db.execute("SELECT * FROM projects WHERE id=?", (project,)).fetchone()
     if not row:
         raise UserError("项目尚未登记")
-    return dict(row)
+    result = dict(row)
+    result.setdefault("mode", "active")
+    return result
 
 
 
@@ -124,12 +149,7 @@ def atomic_json(file, value):
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, file)
-        if os.name == "posix":
-            descriptor = os.open(file.parent, os.O_RDONLY | os.O_DIRECTORY)
-            try:
-                os.fsync(descriptor)
-            finally:
-                os.close(descriptor)
+        sync_directory(file.parent)
     finally:
         temporary.unlink(missing_ok=True)
 

@@ -26,11 +26,20 @@ def identifier(value):
     return value
 
 
-def register(path, project, workspace, boundary, relocate=False):
-    workspace = Path(workspace).expanduser().resolve()
-    if not workspace.is_dir():
-        raise UserError("工作目录不存在")
-    desired = {"id": project, "workspace": str(workspace), "boundary": boundary}
+def register(path, project, workspace, boundary, relocate=False, history_only=False):
+    database_path = Path(path).expanduser().resolve()
+    if history_only:
+        archive_root = database_path.parent / (database_path.name + ".history-only")
+        workspace = archive_root / project
+        workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
+    else:
+        if workspace is None:
+            raise UserError("工作目录必填。仅归档会话可使用 --history-only")
+        workspace = Path(workspace).expanduser().resolve()
+        if not workspace.is_dir():
+            raise UserError("工作目录不存在")
+    desired = {"id": project, "workspace": str(workspace), "boundary": boundary,
+               "mode": "history-only" if history_only else "active"}
     with database(path) as db:
         existing = db.execute("SELECT * FROM projects WHERE id=?", (project,)).fetchone()
         if existing and dict(existing) != desired:
@@ -38,12 +47,13 @@ def register(path, project, workspace, boundary, relocate=False):
                 raise UserError("项目登记冲突，请核对已有目录和归属；迁移目录可显式使用 --relocate")
             if db.execute("SELECT 1 FROM runs WHERE project=? AND state='unknown'", (project,)).fetchone():
                 raise UserError("项目有未知执行，请核对后再迁移目录")
-            db.execute("UPDATE projects SET workspace=? WHERE id=?", (str(workspace), project))
+            db.execute("UPDATE projects SET workspace=?,mode=? WHERE id=?",
+                       (str(workspace), desired["mode"], project))
         other = db.execute("SELECT boundary FROM projects LIMIT 1").fetchone()
         if other and other[0] != boundary:
             raise UserError("资料归属不同，请使用独立资料库")
-        db.execute("INSERT OR IGNORE INTO projects VALUES (?, ?, ?)",
-                   (project, str(workspace), boundary))
+        db.execute("INSERT OR IGNORE INTO projects(id,workspace,boundary,mode) VALUES(?,?,?,?)",
+                   (project, str(workspace), boundary, desired["mode"]))
     return desired
 
 
@@ -109,7 +119,7 @@ def receive_history(path, source, project, workspace):
     with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as archive:
         archive.row_factory = sqlite3.Row
         if (archive.execute("PRAGMA application_id").fetchone()[0] != ARCHIVE_ID
-                or archive.execute("PRAGMA user_version").fetchone()[0] not in (3, 4)):
+                or archive.execute("PRAGMA user_version").fetchone()[0] not in (3, 4, 5)):
             raise UserError("来源需为受支持版本的 SuperAI history-only 备份")
         archive.execute("BEGIN")
         if archive.execute("PRAGMA quick_check").fetchone()[0] != "ok":
@@ -124,7 +134,8 @@ def receive_history(path, source, project, workspace):
     imported = 0
     with database(target) as db:
         existing = db.execute("SELECT * FROM projects WHERE id=?", (project,)).fetchone()
-        desired = {"id": project, "workspace": str(workspace), "boundary": origin["boundary"]}
+        mode = origin.get("mode", "active")
+        desired = {"id": project, "workspace": str(workspace), "boundary": origin["boundary"], "mode": mode}
         if existing and dict(existing) != desired:
             raise UserError("目标项目登记冲突，请先核对目录和归属")
         other = db.execute("SELECT boundary FROM projects LIMIT 1").fetchone()
@@ -132,7 +143,8 @@ def receive_history(path, source, project, workspace):
             raise UserError("资料归属不同，请使用独立资料库")
         if db.execute("SELECT 1 FROM runs WHERE project=? AND state='unknown'", (project,)).fetchone():
             raise UserError("目标项目存在未知执行，请先核对")
-        db.execute("INSERT OR IGNORE INTO projects VALUES(?,?,?)", (project, str(workspace), origin["boundary"]))
+        db.execute("INSERT OR IGNORE INTO projects(id,workspace,boundary,mode) VALUES(?,?,?,?)",
+                   (project, str(workspace), origin["boundary"], mode))
         for session_id in sessions:
             mapped = db.execute("SELECT project FROM sessions WHERE id=?", (session_id,)).fetchone()
             if mapped and mapped[0] != project:
@@ -322,7 +334,10 @@ def prepare_run(path, project, attempt, task, context_limit=MAX_CONTEXT, context
         if db.execute("SELECT 1 FROM messages WHERE source IN (?,?)",
                       (f"run:{attempt}:user", f"run:{attempt}:assistant")).fetchone():
             raise UserError("attempt 已存在于导入历史，请为新任务使用新标识")
-        workspace = project_record(db, project)["workspace"]
+        project_info = project_record(db, project)
+        if project_info["mode"] != "active":
+            raise UserError("此项目仅保存会话历史。请准备正确的项目源码目录并使用 project --relocate 后再派单")
+        workspace = project_info["workspace"]
         if not Path(workspace).is_dir():
             raise UserError("登记的工作目录已不可用")
         blocker = db.execute("SELECT id FROM runs WHERE project=? AND state='unknown'", (project,)).fetchone()
@@ -443,8 +458,9 @@ def main(arguments=None):
     command.add_argument("--cwd-contains")
     command = commands.add_parser("project")
     command.add_argument("--project", type=identifier, required=True)
-    command.add_argument("--workspace", type=Path, required=True)
-    command.add_argument("--boundary", choices=("personal", "company", "public"), required=True)
+    command.add_argument("--workspace", type=Path)
+    command.add_argument("--boundary", choices=("personal", "company", "public", "unclassified"), required=True)
+    command.add_argument("--history-only", action="store_true")
     command.add_argument("--relocate", action="store_true")
     command = commands.add_parser("import-codex")
     command.add_argument("--project", type=identifier, required=True)
@@ -494,7 +510,8 @@ def main(arguments=None):
         elif args.command == "projects":
             result = projects(args.database)
         elif args.command == "project":
-            result = register(args.database, args.project, args.workspace, args.boundary, args.relocate)
+            result = register(args.database, args.project, args.workspace, args.boundary, args.relocate,
+                              args.history_only)
         elif args.command == "import-codex":
             result = (import_codex(args.database, args.project, args.file) if args.file
                       else import_sessions(args.database, args.project, args.session, args.codex_home))

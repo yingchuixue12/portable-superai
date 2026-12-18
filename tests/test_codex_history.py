@@ -160,9 +160,10 @@ class HistoryTests(unittest.TestCase):
             db.execute("PRAGMA user_version=1")
             db.execute("CREATE TABLE runs(id TEXT PRIMARY KEY)")
             db.execute("CREATE TABLE messages(id INTEGER PRIMARY KEY)")
+            db.execute("CREATE TABLE projects(id TEXT PRIMARY KEY,workspace TEXT NOT NULL,boundary TEXT NOT NULL)")
             db.execute("INSERT INTO runs VALUES('old-run')")
         with superai.database(store) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
             self.assertEqual(db.execute("SELECT id FROM runs").fetchone()[0], "old-run")
             self.assertIsNone(db.execute("SELECT context_selection FROM runs").fetchone()[0])
 

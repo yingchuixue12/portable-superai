@@ -23,6 +23,14 @@ python3 superai.py chat --project my-project
 
 chat 内直接输入任务，每次调用 Codex 并保存结果。输入 `/history` 回看最近消息，`/quit` 退出。当前执行模式为只读。
 
+无法确定项目目录的旧会话可先只归档，历史仍可查询但不能派单。确认该会话所属项目并取得可用源码目录后，显式迁移项目记录才会开放执行。
+
+```sh
+python3 superai.py --database /私有目录/unclassified.db project --project old-project --boundary unclassified --history-only
+python3 superai.py --database /私有目录/unclassified.db history --project old-project
+python3 superai.py --database /私有目录/unclassified.db project --project old-project --workspace /已确认的项目目录 --boundary unclassified --relocate
+```
+
 ## 后台执行和取结果
 
 ```sh

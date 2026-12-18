@@ -6,7 +6,7 @@ SuperAI 统一保存项目上下文、原始要求、实际派单和执行结果
 
 ## MVP 使用
 
-本机已可直接运行 `superai projects` 或 `superai chat --project portable-superai`。完整操作见 [MVP 接手指南](docs/SuperAI-MVP接手指南.md)。可用 `python superai.py chat --project 项目标识` 在终端继续工作。
+登记项目并导入会话后，可运行 `python superai.py chat --project my-project` 继续工作。完整操作见 [MVP 接手指南](docs/SuperAI-MVP接手指南.md)。
 
 需要 Python 3.11+ 及本机已配置的 Codex CLI。以下命令中的路径替换为自己的实际路径，资料库按归属独立保存。
 
