@@ -32,6 +32,10 @@ def main():
                 if hashlib.sha256(content).hexdigest() != manifest["files"][name]:
                     raise SystemExit(f"Package hash mismatch: {name}")
             package.extractall(code)
+        dispatch_help = subprocess.run([sys.executable, str(code / "superai.py"), "dispatch", "--help"],
+                                       check=True, capture_output=True, encoding="utf-8", timeout=20)
+        if "--codex-task" not in dispatch_help.stdout or "--zcode-task" not in dispatch_help.stdout:
+            raise SystemExit("Packaged CLI did not expose both task inputs")
         workspace = directory / "workspace with spaces"
         workspace.mkdir()
         source = directory / "synthetic.jsonl"

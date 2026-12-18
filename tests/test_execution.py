@@ -116,7 +116,7 @@ class ExecutionTests(unittest.TestCase):
         self.assertFalse(missing.exists())
         self.assertIsNone(result["codex"]["executable"])
         self.assertEqual(result["codex"]["modelConnection"], "not-checked")
-        self.assertEqual(result["zcode"]["adapter"], "not-integrated")
+        self.assertEqual(result["zcode"]["adapter"], "dependencies-missing")
 
     def test_chat_uses_same_project_history_and_reports_task_reference(self):
         with patch("builtins.input", side_effect=["Read synthetic input", "/history", "/quit"]),                 patch.object(superai, "run", return_value={"state": "completed", "answer": "CHAT_OK"}) as runner:
@@ -173,10 +173,13 @@ class ExecutionTests(unittest.TestCase):
         codex = bin_dir / "codex"
         codex.write_text(f"#!{sys.executable}\n"
                          "import pathlib, sys, time\n"
-                         "sys.stdin.read()\n"
-                         f"with open({str(counter)!r}, 'a') as f: f.write('call\\n')\n"
-                         "time.sleep(0.4)\n"
-                         "pathlib.Path(sys.argv[sys.argv.index('-o')+1]).write_text('RACE_OK')\n",
+                         "if '--version' in sys.argv:\n"
+                         "    print('codex-cli race-test')\n"
+                         "else:\n"
+                         "    sys.stdin.read()\n"
+                         f"    with open({str(counter)!r}, 'a') as f: f.write('call\\n')\n"
+                         "    time.sleep(0.4)\n"
+                         "    pathlib.Path(sys.argv[sys.argv.index('-o')+1]).write_text('RACE_OK')\n",
                          encoding="utf-8")
         codex.chmod(0o700)
         environment = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}
@@ -206,11 +209,14 @@ class ExecutionTests(unittest.TestCase):
         codex = bin_dir / "codex"
         codex.write_text(f'''#!{sys.executable}
 import json, pathlib, sys, time
-prompt = sys.stdin.read()
-assert 'Read synthetic input' in prompt
-time.sleep(0.15)
-args = sys.argv
-pathlib.Path(args[args.index('-o') + 1]).write_text('DETACHED_OK', encoding='utf-8')
+if '--version' in sys.argv:
+    print('codex-cli detached-test')
+else:
+    prompt = sys.stdin.read()
+    assert 'Read synthetic input' in prompt
+    time.sleep(0.15)
+    args = sys.argv
+    pathlib.Path(args[args.index('-o') + 1]).write_text('DETACHED_OK', encoding='utf-8')
 ''', encoding="utf-8")
         codex.chmod(0o700)
         environment = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}

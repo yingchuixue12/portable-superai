@@ -2,23 +2,25 @@
 
 SuperAI 统一保存项目上下文、原始要求、实际派单和执行结果，通过适配器调用 Codex、ZCode 及后续助手。历史 Codex 会话作为初始上下文导入，后续工作从 SuperAI 入口积累记录。
 
-当前按 [MVP 最小闭环](docs/SuperAI-MVP.md) 开发，入口为根目录的 `superai.py`，支持登记项目、导入指定 Codex 会话、回读历史及携带上下文派发只读 Codex 任务。完整产品 API 按使用证据逐步实现。`prototype/` 保存 U 盘中的早期验收原型。
+当前按 [MVP 最小闭环](docs/SuperAI-MVP.md) 开发，入口为根目录的 `superai.py`，支持登记项目、导入指定 Codex 会话、回读历史及显式选择 Codex 或 ZCode 派单。`dispatch` 可从一个请求原子预留两条独立目录任务并并行执行。chat 接受明确的“让 Codex 做……，让 ZCode 做……”指派，`/dispatch` 提供逐项填写方式。历史同时保存两种 Agent 的状态、结果和原生会话引用。`prototype/` 保存 U 盘中的早期验收原型。
 
 ## MVP 使用
 
 登记项目并导入会话后，可运行 `python superai.py chat --project my-project` 继续工作。完整操作见 [MVP 接手指南](docs/SuperAI-MVP接手指南.md)。
 
-需要 Python 3.11+ 及本机已配置的 Codex CLI。以下命令中的路径替换为自己的实际路径，资料库按归属独立保存。
+需要 Python 3.11+ 及本机已配置的 Codex CLI。Ubuntu 上运行 ZCode 还需 ZCode CLI、Node.js 和 bubblewrap。以下命令中的路径替换为自己的实际路径，资料库按归属独立保存。
 
 ```sh
 python superai.py --database /path/to/private/context.db project --project my-project --workspace /path/to/project --boundary personal
 python superai.py --database /path/to/private/context.db import-codex --project my-project --file /path/to/session.jsonl
 python superai.py --database /path/to/private/context.db history --project my-project
-python superai.py --database /path/to/private/context.db run --project my-project --attempt task-001 --task "结合历史约定，只读检查当前项目并给出结果"
+python superai.py --database /path/to/private/context.db run --project my-project --attempt task-001 --agent codex --workspace /path/to/codex-checkout --task "结合历史约定，分析当前问题"
+python superai.py --database /path/to/private/context.db run --project my-project --attempt task-002 --agent zcode --workspace /path/to/zcode-checkout --task "结合前一条结果，给出交叉检查"
+python superai.py --database /path/to/private/context.db history --project my-project
 python superai.py --database /path/to/private/context.db inspect --attempt task-001
 ```
 
-分段会话可以重复传入 `--file`。同一次尝试重放返回已保存记录，`unknown` 需查原运行目录及日志。支持活动、归档和分段会话盘点，可选择导入 JSONL 或 JSONL.ZST。Windows 真实模型和 ZCode 接入在后续推进。
+分段会话可以重复传入 `--file`。同一次尝试重放返回已保存记录，`unknown` 需查原运行目录及日志。支持活动、归档和分段会话盘点，可选择导入 JSONL 或 JSONL.ZST。ZCode 首版运行在隔离目录中并禁用全部模型工具，适用于上下文携带及文本任务。它还不能读取或修改代码文件，真实账号和 Windows 接入未验收。
 
 ## 设计入口
 

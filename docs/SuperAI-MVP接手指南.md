@@ -1,6 +1,6 @@
 # SuperAI MVP 接手指南
 
-这是可在 Ubuntu 使用的命令行原型，支持 Codex 会话导入、历史查询、带上下文派发只读任务及保存结果。需要 Python 3.11+ 和已配置的 Codex CLI。压缩会话需要 Python 3.14 的 compression.zstd，或本机可用的 zstd 命令。
+这是可在 Ubuntu 使用的命令行原型，支持 Codex 会话导入、历史查询、显式选择 Codex 或 ZCode 派单及保存结果。需要 Python 3.11+ 和已配置的 Codex CLI。ZCode 还需要 ZCode CLI、Node.js 和 bubblewrap。压缩会话需要 Python 3.14 的 compression.zstd，或本机可用的 zstd 命令。
 
 ## 开始使用
 
@@ -21,7 +21,7 @@ python3 superai.py history --project my-project --contains 关键词
 python3 superai.py chat --project my-project
 ```
 
-chat 内直接输入任务，每次调用 Codex 并保存结果。输入 `/history` 回看最近消息，`/quit` 退出。当前执行模式为只读。
+chat 内直接输入任务，每次调用 Codex 并保存结果。输入 `/history` 回看最近消息，`/dispatch` 逐项填写两个 Agent 的任务和工作目录，也可直接输入“让 Codex 做……，让 ZCode 做……”再填写独立工作目录。`/quit` 退出。当前执行模式为只读。
 
 无法确定项目目录的旧会话可先只归档，历史仍可查询但不能派单。确认该会话所属项目并取得可用源码目录后，显式迁移项目记录才会开放执行。
 
@@ -39,7 +39,29 @@ python3 superai.py inspect --attempt task-001
 python3 superai.py reconcile --attempt task-001
 ```
 
-后台执行已在 Ubuntu 验证命令退出后继续。unknown 表示预留或执行尚待确认。原请求重放返回原记录，新的冲突任务会被拦住。完成回执已落盘时，reconcile 可以恢复尚未提交的数据库结果。默认只核对已发布结果。确认是预留后未启动的情况时，可显式运行 `reconcile --attempt task-001 --resume-unstarted`，程序通过文件锁及启动记录核对是否能按原快照继续。后台进程依赖电脑保持唤醒，注销、休眠与系统重启后的行为需另行验收。
+每一单都可以指定 Agent 和它自己的工作目录。以下两条请求共享同一项目历史，可以分别后台执行并在 history 中并列查看状态、答案、CLI 版本和原生会话引用。
+
+```sh
+python3 superai.py run --project my-project --attempt codex-001 --agent codex --workspace /项目/codex-checkout --task "分析当前任务"
+python3 superai.py run --project my-project --attempt zcode-001 --agent zcode --workspace /项目/zcode-checkout --task "结合 Codex 的已完成结果做文字交叉检查" --background
+python3 superai.py history --project my-project
+python3 superai.py inspect --attempt zcode-001
+```
+
+也可以在一次命令或一次 chat 操作中把两条任务一起提交。两边都必须使用互不重叠的本机工作目录。程序先原子预留两条请求，再并行执行，最后一并返回结果。
+
+```sh
+python3 superai.py dispatch --project my-project \
+  --codex-attempt codex-002 --codex-task "检查 A 模块的接口" \
+  --codex-workspace /项目/codex-checkout \
+  --zcode-attempt zcode-002 --zcode-task "检查 C 模块的边界" \
+  --zcode-workspace /项目/zcode-checkout
+python3 superai.py history --project my-project
+```
+
+Codex 是默认 Agent。ZCode 使用 `~/.local/share/superai/zcode` 作为独立数据目录，可用 `--zcode-home` 显式指定路径。首版 ZCode 使用 bubblewrap、只读工作区、隔离 HOME 和空工具列表。任务可使用 SuperAI 已发给它的上下文文本，不能通过 ZCode 自行读取或写入项目文件。真实 ZCode 账号与代码文件访问尚未验收。
+
+后台执行已在 Ubuntu 验证命令退出后继续。unknown 表示预留或执行尚待确认。原请求重放返回原记录，新的冲突任务会被拦住。重叠工作目录会阻止新任务，隔离目录可以并发。并行任务不会把另一条未完成任务的用户要求放进自己的快照。完成回执已落盘时，reconcile 可以恢复尚未提交的数据库结果。默认只核对已发布结果。确认是预留后未启动的情况时，可显式运行 `reconcile --attempt task-001 --resume-unstarted`，程序通过文件锁及启动记录核对是否能按原快照继续。后台进程依赖电脑保持唤醒，注销、休眠与系统重启后的行为需另行验收。
 
 inspect 可以查看实际提示词、选中的上下文条目、预算截断记录和运行日志位置。默认预算为 60000 字符，使用最近消息及关键词匹配选择上下文。所有导入原文保存在资料库。需要明确使用某条历史时，在 run 加 `--context-id 消息ID`，可以重复指定。
 
@@ -81,4 +103,4 @@ history 提供消息 ID 及撤回标记。被撤回的条目从未来上下文�
 python3 tools/accept_mvp.py --directory /私有目录/全新验收目录 --real-model --background
 ```
 
-完整实现范围及验收说明保存在程序的 `docs/SuperAI-MVP.md`。当前 Windows 真机、ZCode 接入、写代码任务和原生叫停仍在后续范围。
+完整实现范围及验收说明保存在程序的 `docs/SuperAI-MVP.md`。chat 识别明确指派给两个 Agent 的句式，未标明 Agent 的普通请求不会自动拆分。Windows 真机、真实 ZCode 账号、ZCode 项目文件操作和原生叫停仍在后续范围。
