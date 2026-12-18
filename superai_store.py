@@ -42,7 +42,8 @@ def database(path, allow_archive=False):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     try:
         descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        os.fchmod(descriptor, 0o600)
+        if os.name == "posix":
+            os.fchmod(descriptor, 0o600)
         os.fsync(descriptor)
         os.close(descriptor)
         sync_directory(path.parent)
