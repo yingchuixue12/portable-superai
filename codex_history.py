@@ -4,10 +4,8 @@ from collections import Counter, defaultdict
 from contextlib import contextmanager
 from datetime import datetime
 import hashlib
-import io
 import json
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import tempfile

@@ -11,13 +11,14 @@
 | 命令 | 输入 | 输出与约定 |
 | --- | --- | --- |
 | project | project、workspace、boundary，可选 relocate | 登记项目并返回记录，相同参数重放返回原记录，显式 relocate 可迁移无未知执行的项目目录 |
+| doctor | 无 | 检查本机 Python、Codex 入口及版本、后台平台能力和 ZCode 接入状态，模型连接单独实测 |
 | projects | 无 | 列出项目目录、归属、消息及运行数量 |
 | codex-sessions | codex-home，可选 cwd-contains | 按元数据盘点活动、归档及分段来源，返回会话、文件和读取失败清单 |
 | import-codex | project，file 或 session，可重复指定 | 按文件或会话标识选择导入。同会话重复导入去重，格式错误回滚该会话，批量操作逐会话记录结果并可重试 |
 | history | project，可选 contains | 返回导入原文、来源与经 SuperAI 发出的任务和结果 |
 | run | project、attempt、task，可选 background、context-limit、context-id | 冻结历史和实际提示词，持久预留后调用本机 Codex，只读执行，保存结果；相同 attempt/task 重放返回原记录 |
 | inspect | attempt | 回读实际任务、所用上下文、提示词摘要、执行状态、结果和本机日志位置 |
-| reconcile | attempt | 从已发布完成回执恢复尚未提交的结果，幂等写入对应助手消息 |
+| reconcile | attempt，可选 resume-unstarted | 从已发布完成回执恢复尚未提交的结果。显式 resume-unstarted 只允许从未记录启动的预留任务按原快照继续 |
 | chat | project | 交互输入任务，使用同一 run 用例保存上下文和结果 |
 | backup | output | 创建带校验值的历史备份，支持查询，禁止在备份上派单及覆盖旧备份 |
 | receive-history | source、project、workspace | 从历史备份接回指定项目的原文及结果到新目录，幂等保存，原执行记录留在备份可查，未知执行需先在原机核对 |
@@ -77,3 +78,9 @@ Ubuntu 26.04、Python 3.14.4、Codex CLI 0.177.3 上完成真实模型闭环。�
 将独立验收包生成的历史备份接收到全新的 SQLite 库和工作目录，导入 6 条原文与两轮任务消息。第三次真实 Codex 调用从收到的上一轮 MVP=22 继续，返回 MVP=23。来源库和原项目文件保留。对应自动测试覆盖来源未知执行拦截、跨归属拦截、导入幂等及历史尝试 ID 防冲突。
 
 笔记和按条目撤回支持原文、旧快照保留及未来选取过滤，撤回记录可以随备份接收。这里的撤回针对明确条目，其他原文中引用过的同一内容仍可能存在，长期规则的语义冲突及派生经验维护仍属于后续产品验收。
+
+## 当前代码边界
+
+superai.py 保存应用用例及 CLI，superai_store.py 负责 SQLite、迁移及原子文件发布，codex_executor.py 负责执行和完成回执，codex_history.py 负责来源读取与盘点。拆分来自 worker、CLI 及来源盘点的实际复用，当前只有一个业务资料库。
+
+reconcile 默认只对账。显式 resume-unstarted 会尝试按原快照启动尚无 execution.json 的预留任务，操作系统文件锁保证旧 worker 即使随后到达，也只能执行一次。已记录过启动且缺少完成证据时继续保留 unknown。

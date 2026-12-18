@@ -40,13 +40,15 @@ python -m pip install -r requirements-dev.txt
 python tools/check_contracts.py
 python tools/check_docs.py
 python -m unittest discover -s tests -v
+python tools/build_mvp_package.py
+python tools/check_mvp_package.py
 ```
 
 API 变更后运行 `python tools/check_contracts.py --write` 更新生成参考。CI 在 Windows 和 Ubuntu 上运行同样的离线检查，模型账号、真实 U 盘和模型调用通过单独实机验收验证。
 
 ## MVP 验收包
 
-运行 `python tools/build_mvp_package.py` 构建当前源码包，包含入口、会话读取模块、接手说明和两轮真实模型验收脚本。源码包使用显式文件清单。GitHub Actions 同时构建当前 MVP 和旧原型包。
+运行 `python tools/build_mvp_package.py` 构建当前源码包，包含入口、会话读取模块、接手说明和两轮真实模型验收脚本。源码包使用显式文件清单和内容摘要，可重复构建得到一致内容。CI 从解压后的入口检查中文历史导入及重复导入。GitHub Actions 同时构建当前 MVP 和旧原型包。
 
 ## 原型使用
 

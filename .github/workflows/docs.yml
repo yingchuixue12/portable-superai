@@ -24,10 +24,12 @@ jobs:
         run: python tools/check_contracts.py
       - name: Check documentation and acceptance mapping
         run: python tools/check_docs.py
-      - name: Run offline prototype regressions
+      - name: Run MVP and prototype regressions
         run: python -m unittest discover -s tests -v
       - name: Build current MVP package
         run: python tools/build_mvp_package.py
+      - name: Verify standalone MVP package
+        run: python tools/check_mvp_package.py
       - name: Build synthetic Windows receiver package
         run: python tools/build_acceptance_package.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

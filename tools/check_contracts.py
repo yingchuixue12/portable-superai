@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def reference(schema, operations):
     lines = ["# SuperAI v1 API 参考", "", "由 `python tools/check_contracts.py --write` 生成。", "",
+             "以下为完整产品 API 设计。当前可执行接口见 [MVP 说明](SuperAI-MVP.md)。", "",
              "API 的事务、幂等及跨模块约束见 [架构定案](SuperAI-架构定案与实施顺序.md)。", "",
              "## 操作", "", "| 操作 | 模块 | 请求 | 成功结果 | 语义 |", "| --- | --- | --- | --- | --- |"]
     for name, operation in operations.items():

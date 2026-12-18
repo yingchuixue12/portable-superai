@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import superai
+import codex_executor
 
 
 class ExecutionTests(unittest.TestCase):
@@ -47,7 +48,7 @@ class ExecutionTests(unittest.TestCase):
 
         with patch.object(superai.shutil, "which", return_value="codex"), \
                 patch.object(superai.subprocess, "run", side_effect=external) as runner, \
-                patch.object(superai, "finish_run", side_effect=OSError("simulated disk-full commit")):
+                patch.object(codex_executor, "finish_run", side_effect=OSError("simulated disk-full commit")):
             with self.assertRaises(OSError):
                 superai.execute_run(self.store, "A")
             self.assertEqual(runner.call_count, 1)
@@ -79,6 +80,26 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(superai.reconcile(self.store, "A")["answer"], "TRANSACTION_OK")
         self.assertEqual(len(superai.history(self.store, "demo")["messages"]), 2)
 
+    def test_explicit_recovery_can_start_reserved_but_unlaunched_snapshot(self):
+        original = self.reserve()
+        with patch.object(superai.subprocess, "run") as runner:
+            unchanged = superai.reconcile(self.store, "A")
+            runner.assert_not_called()
+        self.assertEqual(unchanged["prompt"], original["prompt"])
+
+        def external(command, **kwargs):
+            self.assertEqual(kwargs["input"], original["prompt"])
+            Path(command[command.index("-o") + 1]).write_text("STARTED_ONCE", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(superai.subprocess, "run", side_effect=external) as runner:
+            code, result = self.cli("reconcile", "--attempt", "A", "--resume-unstarted")
+            self.assertEqual(code, 0)
+            self.assertEqual(result["answer"], "STARTED_ONCE")
+            self.assertEqual(runner.call_count, 1)
+            self.assertEqual(superai.reconcile(self.store, "A", resume_unstarted=True), result)
+            self.assertEqual(runner.call_count, 1)
+
     def test_worker_start_without_completion_cannot_be_restarted(self):
         record = self.reserve()
         directory = Path(record["output_dir"])
@@ -87,6 +108,15 @@ class ExecutionTests(unittest.TestCase):
         with patch.object(superai.subprocess, "run") as runner:
             self.assertEqual(superai.execute_run(self.store, "A")["state"], "unknown")
             runner.assert_not_called()
+
+    def test_doctor_reports_missing_tool_without_creating_database_or_claiming_connection(self):
+        missing = self.root / "not-created.db"
+        with patch.object(superai.shutil, "which", return_value=None):
+            result = superai.doctor(missing)
+        self.assertFalse(missing.exists())
+        self.assertIsNone(result["codex"]["executable"])
+        self.assertEqual(result["codex"]["modelConnection"], "not-checked")
+        self.assertEqual(result["zcode"]["adapter"], "not-integrated")
 
     def test_chat_uses_same_project_history_and_reports_task_reference(self):
         with patch("builtins.input", side_effect=["Read synthetic input", "/history", "/quit"]),                 patch.object(superai, "run", return_value={"state": "completed", "answer": "CHAT_OK"}) as runner:
@@ -135,7 +165,7 @@ class ExecutionTests(unittest.TestCase):
         with self.assertRaises(superai.UserError):
             superai.register(self.store, "demo", self.workspace, "personal", relocate=True)
 
-    @unittest.skipUnless(os.name == "posix", "Ubuntu process concurrency")
+    @unittest.skipUnless(sys.platform == "linux", "Ubuntu process concurrency")
     def test_two_cli_processes_reserve_only_one_executor(self):
         bin_dir = self.root / "race-bin"
         bin_dir.mkdir()
@@ -169,7 +199,7 @@ class ExecutionTests(unittest.TestCase):
         messages = superai.history(self.store, "demo")["messages"]
         self.assertEqual(len(messages), 2)
 
-    @unittest.skipUnless(os.name == "posix", "Ubuntu background integration")
+    @unittest.skipUnless(sys.platform == "linux", "Ubuntu background integration")
     def test_detached_worker_survives_cli_exit_and_replay_uses_original(self):
         bin_dir = self.root / "bin"
         bin_dir.mkdir()

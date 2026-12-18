@@ -6,7 +6,7 @@ from pathlib import Path
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ["superai.py", "codex_history.py", "docs/SuperAI-MVP.md", "tools/accept_mvp.py"]
+FILES = ["superai.py", "superai_store.py", "codex_executor.py", "codex_history.py", "docs/SuperAI-MVP.md", "tools/accept_mvp.py"]
 
 
 def main():
@@ -15,14 +15,21 @@ def main():
     archive = output / "SuperAI-MVP.zip"
     hashes = {}
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as package:
+        def add_file(name, data):
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 19, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            package.writestr(info, data)
+
         for name in FILES:
             data = (ROOT / name).read_bytes()
             hashes[name] = hashlib.sha256(data).hexdigest()
-            package.writestr(name, data)
+            add_file(name, data)
         guide = (ROOT / "docs/SuperAI-MVP接手指南.md").read_bytes()
-        package.writestr("README.md", guide)
+        add_file("README.md", guide)
         hashes["README.md"] = hashlib.sha256(guide).hexdigest()
-        package.writestr("MANIFEST.json", json.dumps({"format": 1, "files": hashes}, indent=2))
+        add_file("MANIFEST.json", json.dumps({"format": 1, "files": hashes}, indent=2).encode())
     with zipfile.ZipFile(archive) as package:
         if package.testzip() is not None:
             raise SystemExit("Package CRC check failed")

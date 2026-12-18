@@ -7,6 +7,7 @@
 在程序所在目录打开终端，先查看可用项目与会话。
 
 ```sh
+python3 superai.py doctor
 python3 superai.py projects
 python3 superai.py codex-sessions --cwd-contains portable-superai
 ```
@@ -30,7 +31,7 @@ python3 superai.py inspect --attempt task-001
 python3 superai.py reconcile --attempt task-001
 ```
 
-后台执行已在 Ubuntu 验证命令退出后继续。unknown 表示预留或执行尚待确认。原请求重放返回原记录，新的冲突任务会被拦住。完成回执已落盘时，reconcile 可以恢复尚未提交的数据库结果。它不会重新启动原任务。后台进程依赖电脑保持唤醒，注销、休眠与系统重启后的行为需另行验收。
+后台执行已在 Ubuntu 验证命令退出后继续。unknown 表示预留或执行尚待确认。原请求重放返回原记录，新的冲突任务会被拦住。完成回执已落盘时，reconcile 可以恢复尚未提交的数据库结果。默认只核对已发布结果。确认是预留后未启动的情况时，可显式运行 `reconcile --attempt task-001 --resume-unstarted`，程序通过文件锁及启动记录核对是否能按原快照继续。后台进程依赖电脑保持唤醒，注销、休眠与系统重启后的行为需另行验收。
 
 inspect 可以查看实际提示词、选中的上下文条目、预算截断记录和运行日志位置。默认预算为 60000 字符，使用最近消息及关键词匹配选择上下文。所有导入原文保存在资料库。需要明确使用某条历史时，在 run 加 `--context-id 消息ID`，可以重复指定。
 
