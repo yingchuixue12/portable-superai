@@ -2,7 +2,21 @@
 
 SuperAI 统一保存项目上下文、原始要求、实际派单和执行结果，通过适配器调用 Codex、ZCode 及后续助手。历史 Codex 会话作为初始上下文导入，后续工作从 SuperAI 入口积累记录。
 
-当前处于架构与接口基线恢复阶段。`prototype/` 保存 U 盘中的早期验收原型，新版 API 尚待实现。Windows 真实模型验收仍待完成。
+当前按 [MVP 最小闭环](docs/SuperAI-MVP.md) 开发，入口为根目录的 `superai.py`，支持登记项目、导入指定 Codex 会话、回读历史及携带上下文派发只读 Codex 任务。完整产品 API 按使用证据逐步实现。`prototype/` 保存 U 盘中的早期验收原型。
+
+## MVP 使用
+
+需要 Python 3.11+ 及本机已配置的 Codex CLI。以下命令中的路径替换为自己的实际路径，资料库按归属独立保存。
+
+```sh
+python superai.py --database /path/to/private/context.db project --project my-project --workspace /path/to/project --boundary personal
+python superai.py --database /path/to/private/context.db import-codex --project my-project --file /path/to/session.jsonl
+python superai.py --database /path/to/private/context.db history --project my-project
+python superai.py --database /path/to/private/context.db run --project my-project --attempt task-001 --task "结合历史约定，只读检查当前项目并给出结果"
+python superai.py --database /path/to/private/context.db inspect --attempt task-001
+```
+
+分段会话可以重复传入 `--file`。同一次尝试重放返回已保存记录，`unknown` 需查原运行目录及日志。当前仅支持明确选择的普通 JSONL 会话，Windows 和 ZCode 接入在后续推进。
 
 ## 设计入口
 
