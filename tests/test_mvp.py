@@ -1,6 +1,6 @@
 """Exercise the MVP from its CLI boundary, faking only the external executor."""
 
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 import io
 import json
 from pathlib import Path
@@ -81,6 +81,8 @@ class MvpTests(unittest.TestCase):
             self.assertEqual(first[1]["answer"], "DEMO=21")
             self.assertEqual(self.execute("first", "Sum values using the historical prefix"), first)
             self.assertEqual(self.execute("first", "Changed task")[0], 2)
+            self.assertEqual(self.cli("run", "--project", "demo", "--attempt", "first", "--task",
+                                      "Sum values using the historical prefix", "--context-limit", "1000")[0], 2)
             self.assertEqual(self.execute("second", "Add one to the previous answer")[1]["answer"], "DEMO=22")
             self.assertEqual(runner.call_count, 2)
         # Reopen through a separate interpreter and the real command line.
@@ -171,12 +173,12 @@ class MvpTests(unittest.TestCase):
 
     def test_unrelated_database_is_preserved(self):
         path = self.root / "unrelated.db"
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("CREATE TABLE important(value)")
             db.execute("INSERT INTO important VALUES ('keep')")
         with self.assertRaises(superai.UserError):
             superai.register(path, "demo", self.workspace, "personal")
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             self.assertEqual(db.execute("SELECT value FROM important").fetchone()[0], "keep")
 
 

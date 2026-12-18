@@ -6,6 +6,8 @@ SuperAI 统一保存项目上下文、原始要求、实际派单和执行结果
 
 ## MVP 使用
 
+本机已可直接运行 `superai projects` 或 `superai chat --project portable-superai`。完整操作见 [MVP 接手指南](docs/SuperAI-MVP接手指南.md)。可用 `python superai.py chat --project 项目标识` 在终端继续工作。
+
 需要 Python 3.11+ 及本机已配置的 Codex CLI。以下命令中的路径替换为自己的实际路径，资料库按归属独立保存。
 
 ```sh
@@ -16,7 +18,7 @@ python superai.py --database /path/to/private/context.db run --project my-projec
 python superai.py --database /path/to/private/context.db inspect --attempt task-001
 ```
 
-分段会话可以重复传入 `--file`。同一次尝试重放返回已保存记录，`unknown` 需查原运行目录及日志。当前仅支持明确选择的普通 JSONL 会话，Windows 和 ZCode 接入在后续推进。
+分段会话可以重复传入 `--file`。同一次尝试重放返回已保存记录，`unknown` 需查原运行目录及日志。支持活动、归档和分段会话盘点，可选择导入 JSONL 或 JSONL.ZST。Windows 真实模型和 ZCode 接入在后续推进。
 
 ## 设计入口
 
@@ -41,6 +43,10 @@ python -m unittest discover -s tests -v
 ```
 
 API 变更后运行 `python tools/check_contracts.py --write` 更新生成参考。CI 在 Windows 和 Ubuntu 上运行同样的离线检查，模型账号、真实 U 盘和模型调用通过单独实机验收验证。
+
+## MVP 验收包
+
+运行 `python tools/build_mvp_package.py` 构建当前源码包，包含入口、会话读取模块、接手说明和两轮真实模型验收脚本。源码包使用显式文件清单。GitHub Actions 同时构建当前 MVP 和旧原型包。
 
 ## 原型使用
 
