@@ -1,0 +1,86 @@
+{
+  "project.register": {
+    "module": "project",
+    "request": "ProjectRegisterRequest",
+    "response": "ProjectRegisterResponse",
+    "semantics": "同 projectId 及相同定位重放返回原登记，归属变更须显式迁移。"
+  },
+  "context.import": {
+    "module": "context",
+    "request": "ContextImportRequest",
+    "response": "ContextImportResponse",
+    "semantics": "按 sourceId/sourceRevision/contentHash 去重，分段提交并保存 checkpoint，失败保留已有记录。"
+  },
+  "context.search": {
+    "module": "context",
+    "request": "ContextSearchRequest",
+    "response": "ContextSearchResponse",
+    "semantics": "只查询授权项目范围，返回原文和来源，撤回条目不进入新快照。"
+  },
+  "context.snapshot": {
+    "module": "context",
+    "request": "ContextSnapshotRequest",
+    "response": "ContextSnapshotResponse",
+    "semantics": "冻结来源版本、实际文本、选择顺序与截断位置，同一 requestId 返回原快照。"
+  },
+  "adapter.describe": {
+    "module": "adapters",
+    "request": "AdapterDescribeRequest",
+    "response": "AdapterDescribeResponse",
+    "semantics": "按当前版本和环境声明经验证能力。"
+  },
+  "task.dispatch": {
+    "module": "orchestration",
+    "request": "TaskDispatchRequest",
+    "response": "TaskDispatchResponse",
+    "semantics": "先写意图再持久受理，相同 attemptId 同内容返回原回执，内容冲突拒绝，未知执行保持资源占用。"
+  },
+  "task.start": {
+    "module": "host",
+    "request": "TaskStartRequest",
+    "response": "TaskStartResponse",
+    "semantics": "事务预留唯一 executionId，重复请求查原执行，启动结果未知时阻止重复调用。"
+  },
+  "task.inspect": {
+    "module": "host",
+    "request": "TaskInspectRequest",
+    "response": "TaskInspectResponse",
+    "semantics": "保留 unknown，观察时间与运行事实分别记录。"
+  },
+  "task.stop": {
+    "module": "host",
+    "request": "TaskStopRequest",
+    "response": "TaskStopResponse",
+    "semantics": "记录停止意图并调用可用适配器，回执本身不能释放写入范围。"
+  },
+  "task.confirmStopped": {
+    "module": "host",
+    "request": "TaskConfirmStoppedRequest",
+    "response": "TaskConfirmStoppedResponse",
+    "semantics": "只在有不再写入证据时转换，原子核对并发结果，保留迟到回包。"
+  },
+  "result.publish": {
+    "module": "host",
+    "request": "ResultPublishRequest",
+    "response": "ResultPublishResponse",
+    "semantics": "同尝试同版本内容不可变，清单完整后发布，同版本重放返回原摘要。"
+  },
+  "result.collect": {
+    "module": "collection",
+    "request": "ResultCollectRequest",
+    "response": "ResultCollectResponse",
+    "semantics": "回执标明实际副本或引用及摘要，按条目去重，盘满回滚，跨归属复制须核对授权引用。"
+  },
+  "handoff.export": {
+    "module": "handoff",
+    "request": "HandoffExportRequest",
+    "response": "HandoffExportResponse",
+    "semantics": "检查决定均已收取，保存所需决定声明、项目标记、文件摘要、提交及计划版本，使用相对引用。"
+  },
+  "handoff.assess": {
+    "module": "handoff",
+    "request": "HandoffAssessRequest",
+    "response": "HandoffAssessResponse",
+    "semantics": "检查真实 Git 现场和关键决定，ready 时 missing 为空，blocked 时给出缺项，启动前重查。"
+  }
+}

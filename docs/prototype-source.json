@@ -1,0 +1,12 @@
+{
+  "source": "SuperAI-Windows\u9a8c\u6536.zip",
+  "archiveSha256": "eee6673df85e999a70d51e1f512afe6bdcd99bda3e2b34707167cc7b31ea4687",
+  "files": {
+    "README-WINDOWS.md": "b5f2935ef1a639968c11861c28bf6a1aba280d40408f4224b9d09c3d6dca8a1e",
+    "receive_demo.py": "76c9e3220421d5bee11dc7a7d1a94620c13c2407a9df638b43f12cbd3040253c",
+    "task-B.txt": "d740037a2ff1d19dc52962f53fc8bcaa724ddd5da238c84c5bb161390a218d36",
+    "project.bundle": "3efea9688f4adab6fce9922e0098bdc62dae5a33a8d67b9f86919057ce68d5e6",
+    "superai.py": "2a6b98fa2ab64fc7e820781c9c5778c305f8da27f269e4a4e9dcfefcbf1e39fa",
+    "handoff.json": "5cd0d33f453a98d9988a913dedc75d059b7dac567e54ad56aa6aad2526e84b69"
+  }
+}

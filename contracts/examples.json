@@ -1,0 +1,630 @@
+[
+  {
+    "name": "project.register request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "project.register",
+      "payload": {
+        "projectId": "synthetic",
+        "boundary": "personal",
+        "workspace": {
+          "hostId": "synthetic",
+          "locator": "synthetic",
+          "projectId": "synthetic"
+        }
+      }
+    }
+  },
+  {
+    "name": "project.register success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "project.register",
+      "outcome": "ok",
+      "data": {
+        "projectId": "synthetic",
+        "revision": "synthetic"
+      }
+    }
+  },
+  {
+    "name": "context.import request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "context.import",
+      "payload": {
+        "projectId": "synthetic",
+        "sourceType": "codex",
+        "sourceLocator": "synthetic",
+        "boundary": "personal",
+        "checkpoint": null
+      }
+    }
+  },
+  {
+    "name": "context.import success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "context.import",
+      "outcome": "ok",
+      "data": {
+        "batchId": "synthetic",
+        "imported": 1,
+        "skipped": 1,
+        "failedSources": [],
+        "checkpoint": null
+      }
+    }
+  },
+  {
+    "name": "context.search request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "context.search",
+      "payload": {
+        "projectId": "synthetic",
+        "query": "synthetic",
+        "limit": 1
+      }
+    }
+  },
+  {
+    "name": "context.search success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "context.search",
+      "outcome": "ok",
+      "data": {
+        "items": [],
+        "hasMore": false
+      }
+    }
+  },
+  {
+    "name": "context.snapshot request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "context.snapshot",
+      "payload": {
+        "projectId": "synthetic",
+        "entryIds": [],
+        "maxCharacters": 1
+      }
+    }
+  },
+  {
+    "name": "context.snapshot success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "context.snapshot",
+      "outcome": "ok",
+      "data": {
+        "snapshotId": "synthetic",
+        "contentHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "entryIds": [],
+        "truncated": false
+      }
+    }
+  },
+  {
+    "name": "adapter.describe request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "adapter.describe",
+      "payload": {
+        "adapterId": "synthetic"
+      }
+    }
+  },
+  {
+    "name": "adapter.describe success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "adapter.describe",
+      "outcome": "ok",
+      "data": {
+        "adapterId": "synthetic",
+        "adapterVersion": "synthetic",
+        "capabilities": [],
+        "environment": "synthetic"
+      }
+    }
+  },
+  {
+    "name": "task.dispatch request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.dispatch",
+      "payload": {
+        "taskId": "synthetic",
+        "attemptId": "synthetic",
+        "projectId": "synthetic",
+        "planVersion": "synthetic",
+        "stepId": "synthetic",
+        "originalRequestRef": "synthetic",
+        "task": "synthetic",
+        "adapterId": "synthetic",
+        "adapterVersion": "synthetic",
+        "snapshotId": "synthetic",
+        "workspace": {
+          "hostId": "synthetic",
+          "locator": "synthetic",
+          "projectId": "synthetic"
+        },
+        "resources": [
+          {
+            "hostId": "synthetic",
+            "resourceId": "synthetic",
+            "access": "read"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "task.dispatch success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.dispatch",
+      "outcome": "ok",
+      "data": {
+        "attemptId": "synthetic",
+        "hostId": "synthetic",
+        "state": "accepted",
+        "acceptedAt": "2026-12-18T00:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "task.start request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.start",
+      "payload": {
+        "attemptId": "synthetic",
+        "expectedState": "accepted"
+      }
+    }
+  },
+  {
+    "name": "task.start success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.start",
+      "outcome": "ok",
+      "data": {
+        "attemptId": "synthetic",
+        "executionId": "synthetic",
+        "state": "accepted",
+        "nativeRef": null
+      }
+    }
+  },
+  {
+    "name": "task.inspect request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.inspect",
+      "payload": {
+        "attemptId": "synthetic"
+      }
+    }
+  },
+  {
+    "name": "task.inspect success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.inspect",
+      "outcome": "ok",
+      "data": {
+        "attemptId": "synthetic",
+        "state": "accepted",
+        "stopRequested": false,
+        "executionId": null,
+        "nativeRef": null,
+        "observedAt": "2026-12-18T00:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "task.stop request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.stop",
+      "payload": {
+        "attemptId": "synthetic",
+        "reason": "synthetic"
+      }
+    }
+  },
+  {
+    "name": "task.stop success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.stop",
+      "outcome": "ok",
+      "data": {
+        "attemptId": "synthetic",
+        "stopRequested": true,
+        "state": "accepted"
+      }
+    }
+  },
+  {
+    "name": "task.confirmStopped request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.confirmStopped",
+      "payload": {
+        "attemptId": "synthetic",
+        "evidence": [
+          {
+            "source": "synthetic",
+            "observedAt": "2026-12-18T00:00:00Z",
+            "reference": "synthetic"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "task.confirmStopped success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.confirmStopped",
+      "outcome": "ok",
+      "data": {
+        "attemptId": "synthetic",
+        "state": "stopped"
+      }
+    }
+  },
+  {
+    "name": "result.publish request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "result.publish",
+      "payload": {
+        "attemptId": "synthetic",
+        "resultVersion": 1,
+        "outcome": "completed",
+        "entries": [
+          {
+            "entryId": "synthetic",
+            "kind": "copy",
+            "content": "synthetic",
+            "contentHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "boundary": "personal"
+          }
+        ],
+        "evidence": [
+          {
+            "source": "synthetic",
+            "observedAt": "2026-12-18T00:00:00Z",
+            "reference": "synthetic"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "result.publish success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "result.publish",
+      "outcome": "ok",
+      "data": {
+        "attemptId": "synthetic",
+        "resultVersion": 1,
+        "manifestHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "result.collect request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "result.collect",
+      "payload": {
+        "attemptId": "synthetic",
+        "resultVersion": 1,
+        "entryIds": [
+          "synthetic"
+        ],
+        "destinationBoundary": "personal",
+        "exportGrantRefs": []
+      }
+    }
+  },
+  {
+    "name": "result.collect success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "result.collect",
+      "outcome": "ok",
+      "data": {
+        "receiptId": "synthetic",
+        "attemptId": "synthetic",
+        "resultVersion": 1,
+        "entries": [
+          {
+            "entryId": "synthetic",
+            "kind": "copy",
+            "content": "synthetic",
+            "contentHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "boundary": "personal"
+          }
+        ],
+        "collectedAt": "2026-12-18T00:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "handoff.export request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "handoff.export",
+      "payload": {
+        "projectId": "synthetic",
+        "attemptId": "synthetic",
+        "resultVersion": 1,
+        "snapshotId": "synthetic",
+        "requiredDecisionIds": [],
+        "requiredFiles": [
+          "synthetic"
+        ],
+        "destinationBoundary": "personal",
+        "exportGrantRefs": []
+      }
+    }
+  },
+  {
+    "name": "handoff.export success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "handoff.export",
+      "outcome": "ok",
+      "data": {
+        "handoffId": "synthetic",
+        "contentHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "relativeLocator": "synthetic"
+      }
+    }
+  },
+  {
+    "name": "handoff.assess request",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "handoff.assess",
+      "payload": {
+        "handoffId": "synthetic",
+        "workspace": {
+          "hostId": "synthetic",
+          "locator": "synthetic",
+          "projectId": "synthetic"
+        },
+        "planVersion": "synthetic"
+      }
+    }
+  },
+  {
+    "name": "handoff.assess success",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "handoff.assess",
+      "outcome": "ok",
+      "data": {
+        "status": "ready",
+        "missing": [],
+        "evidence": [],
+        "observedAt": "2026-12-18T00:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "unknown execution transport error",
+    "valid": true,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.start",
+      "outcome": "error",
+      "error": {
+        "code": "unavailable",
+        "message": "Query original execution before retrying start",
+        "retryable": true,
+        "details": [
+          "executionId=synthetic"
+        ]
+      }
+    }
+  },
+  {
+    "name": "missing context snapshot",
+    "valid": false,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.dispatch",
+      "payload": {
+        "taskId": "synthetic",
+        "attemptId": "synthetic",
+        "projectId": "synthetic",
+        "planVersion": "synthetic",
+        "stepId": "synthetic",
+        "originalRequestRef": "synthetic",
+        "task": "synthetic",
+        "adapterId": "synthetic",
+        "adapterVersion": "synthetic",
+        "workspace": {
+          "hostId": "synthetic",
+          "locator": "synthetic",
+          "projectId": "synthetic"
+        },
+        "resources": [
+          {
+            "hostId": "synthetic",
+            "resourceId": "synthetic",
+            "access": "read"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "unexpected dispatch field",
+    "valid": false,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.dispatch",
+      "payload": {
+        "taskId": "synthetic",
+        "attemptId": "synthetic",
+        "projectId": "synthetic",
+        "planVersion": "synthetic",
+        "stepId": "synthetic",
+        "originalRequestRef": "synthetic",
+        "task": "synthetic",
+        "adapterId": "synthetic",
+        "adapterVersion": "synthetic",
+        "snapshotId": "synthetic",
+        "workspace": {
+          "hostId": "synthetic",
+          "locator": "synthetic",
+          "projectId": "synthetic"
+        },
+        "resources": [
+          {
+            "hostId": "synthetic",
+            "resourceId": "synthetic",
+            "access": "read"
+          }
+        ],
+        "extra": "value"
+      }
+    }
+  },
+  {
+    "name": "invalid attempt identifier",
+    "valid": false,
+    "message": {
+      "apiVersion": "1",
+      "requestId": "example-1",
+      "operation": "task.dispatch",
+      "payload": {
+        "taskId": "synthetic",
+        "attemptId": "../other",
+        "projectId": "synthetic",
+        "planVersion": "synthetic",
+        "stepId": "synthetic",
+        "originalRequestRef": "synthetic",
+        "task": "synthetic",
+        "adapterId": "synthetic",
+        "adapterVersion": "synthetic",
+        "snapshotId": "synthetic",
+        "workspace": {
+          "hostId": "synthetic",
+          "locator": "synthetic",
+          "projectId": "synthetic"
+        },
+        "resources": [
+          {
+            "hostId": "synthetic",
+            "resourceId": "synthetic",
+            "access": "read"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "unsupported version",
+    "valid": false,
+    "message": {
+      "apiVersion": "2",
+      "requestId": "example-1",
+      "operation": "task.dispatch",
+      "payload": {
+        "taskId": "synthetic",
+        "attemptId": "synthetic",
+        "projectId": "synthetic",
+        "planVersion": "synthetic",
+        "stepId": "synthetic",
+        "originalRequestRef": "synthetic",
+        "task": "synthetic",
+        "adapterId": "synthetic",
+        "adapterVersion": "synthetic",
+        "snapshotId": "synthetic",
+        "workspace": {
+          "hostId": "synthetic",
+          "locator": "synthetic",
+          "projectId": "synthetic"
+        },
+        "resources": [
+          {
+            "hostId": "synthetic",
+            "resourceId": "synthetic",
+            "access": "read"
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,1773 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:superai:contracts:v1",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+    },
+    "Text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "Hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Boundary": {
+      "type": "string",
+      "enum": [
+        "personal",
+        "company",
+        "public"
+      ]
+    },
+    "ResultVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "State": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "unknown",
+        "running",
+        "completed",
+        "failed",
+        "stopped"
+      ]
+    },
+    "Workspace": {
+      "type": "object",
+      "properties": {
+        "hostId": {
+          "$ref": "#/$defs/Id"
+        },
+        "locator": {
+          "$ref": "#/$defs/Text"
+        },
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "hostId",
+        "locator",
+        "projectId"
+      ],
+      "additionalProperties": false
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "$ref": "#/$defs/Text"
+        },
+        "sourceRevision": {
+          "$ref": "#/$defs/Text"
+        },
+        "contentHash": {
+          "$ref": "#/$defs/Hash"
+        },
+        "observedAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "sourceId",
+        "sourceRevision",
+        "contentHash",
+        "observedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Text"
+        },
+        "observedAt": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "reference": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "source",
+        "observedAt",
+        "reference"
+      ],
+      "additionalProperties": false
+    },
+    "Resource": {
+      "type": "object",
+      "properties": {
+        "hostId": {
+          "$ref": "#/$defs/Id"
+        },
+        "resourceId": {
+          "$ref": "#/$defs/Text"
+        },
+        "access": {
+          "type": "string",
+          "enum": [
+            "read",
+            "write"
+          ]
+        }
+      },
+      "required": [
+        "hostId",
+        "resourceId",
+        "access"
+      ],
+      "additionalProperties": false
+    },
+    "ContextItem": {
+      "type": "object",
+      "properties": {
+        "entryId": {
+          "$ref": "#/$defs/Id"
+        },
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        },
+        "boundary": {
+          "$ref": "#/$defs/Boundary"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "entryId",
+        "projectId",
+        "boundary",
+        "source",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Entry": {
+      "type": "object",
+      "properties": {
+        "entryId": {
+          "$ref": "#/$defs/Id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "reference"
+          ]
+        },
+        "content": {
+          "$ref": "#/$defs/Text"
+        },
+        "contentHash": {
+          "$ref": "#/$defs/Hash"
+        },
+        "boundary": {
+          "$ref": "#/$defs/Boundary"
+        }
+      },
+      "required": [
+        "entryId",
+        "kind",
+        "content",
+        "contentHash",
+        "boundary"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_request",
+            "unsupported_version",
+            "not_found",
+            "conflict",
+            "blocked",
+            "unavailable",
+            "permission_denied",
+            "integrity_error"
+          ]
+        },
+        "message": {
+          "$ref": "#/$defs/Text"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "details"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectRegisterRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        },
+        "boundary": {
+          "$ref": "#/$defs/Boundary"
+        },
+        "workspace": {
+          "$ref": "#/$defs/Workspace"
+        }
+      },
+      "required": [
+        "projectId",
+        "boundary",
+        "workspace"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectRegisterResponse": {
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        },
+        "revision": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "projectId",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "ContextImportRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "codex",
+            "superai",
+            "note"
+          ]
+        },
+        "sourceLocator": {
+          "$ref": "#/$defs/Text"
+        },
+        "boundary": {
+          "$ref": "#/$defs/Boundary"
+        },
+        "checkpoint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "projectId",
+        "sourceType",
+        "sourceLocator",
+        "boundary",
+        "checkpoint"
+      ],
+      "additionalProperties": false
+    },
+    "ContextImportResponse": {
+      "type": "object",
+      "properties": {
+        "batchId": {
+          "$ref": "#/$defs/Id"
+        },
+        "imported": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedSources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "checkpoint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "batchId",
+        "imported",
+        "skipped",
+        "failedSources",
+        "checkpoint"
+      ],
+      "additionalProperties": false
+    },
+    "ContextSearchRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        },
+        "query": {
+          "$ref": "#/$defs/Text"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "projectId",
+        "query",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
+    "ContextSearchResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContextItem"
+          }
+        },
+        "hasMore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items",
+        "hasMore"
+      ],
+      "additionalProperties": false
+    },
+    "ContextSnapshotRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        },
+        "entryIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "uniqueItems": true
+        },
+        "maxCharacters": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "projectId",
+        "entryIds",
+        "maxCharacters"
+      ],
+      "additionalProperties": false
+    },
+    "ContextSnapshotResponse": {
+      "type": "object",
+      "properties": {
+        "snapshotId": {
+          "$ref": "#/$defs/Id"
+        },
+        "contentHash": {
+          "$ref": "#/$defs/Hash"
+        },
+        "entryIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "uniqueItems": true
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "snapshotId",
+        "contentHash",
+        "entryIds",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "AdapterDescribeRequest": {
+      "type": "object",
+      "properties": {
+        "adapterId": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "adapterId"
+      ],
+      "additionalProperties": false
+    },
+    "AdapterDescribeResponse": {
+      "type": "object",
+      "properties": {
+        "adapterId": {
+          "$ref": "#/$defs/Id"
+        },
+        "adapterVersion": {
+          "$ref": "#/$defs/Text"
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "start",
+              "inspect",
+              "events",
+              "cancel",
+              "resume",
+              "native_session"
+            ]
+          }
+        },
+        "environment": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "adapterId",
+        "adapterVersion",
+        "capabilities",
+        "environment"
+      ],
+      "additionalProperties": false
+    },
+    "TaskDispatchRequest": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "$ref": "#/$defs/Id"
+        },
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        },
+        "planVersion": {
+          "$ref": "#/$defs/Id"
+        },
+        "stepId": {
+          "$ref": "#/$defs/Id"
+        },
+        "originalRequestRef": {
+          "$ref": "#/$defs/Text"
+        },
+        "task": {
+          "$ref": "#/$defs/Text"
+        },
+        "adapterId": {
+          "$ref": "#/$defs/Id"
+        },
+        "adapterVersion": {
+          "$ref": "#/$defs/Text"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/Id"
+        },
+        "workspace": {
+          "$ref": "#/$defs/Workspace"
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Resource"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "taskId",
+        "attemptId",
+        "projectId",
+        "planVersion",
+        "stepId",
+        "originalRequestRef",
+        "task",
+        "adapterId",
+        "adapterVersion",
+        "snapshotId",
+        "workspace",
+        "resources"
+      ],
+      "additionalProperties": false
+    },
+    "TaskDispatchResponse": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "hostId": {
+          "$ref": "#/$defs/Id"
+        },
+        "state": {
+          "$ref": "#/$defs/State"
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "attemptId",
+        "hostId",
+        "state",
+        "acceptedAt"
+      ],
+      "additionalProperties": false
+    },
+    "TaskStartRequest": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "expectedState": {
+          "type": "string",
+          "enum": [
+            "accepted"
+          ]
+        }
+      },
+      "required": [
+        "attemptId",
+        "expectedState"
+      ],
+      "additionalProperties": false
+    },
+    "TaskStartResponse": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "executionId": {
+          "$ref": "#/$defs/Id"
+        },
+        "state": {
+          "$ref": "#/$defs/State"
+        },
+        "nativeRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "attemptId",
+        "executionId",
+        "state",
+        "nativeRef"
+      ],
+      "additionalProperties": false
+    },
+    "TaskInspectRequest": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "attemptId"
+      ],
+      "additionalProperties": false
+    },
+    "TaskInspectResponse": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "state": {
+          "$ref": "#/$defs/State"
+        },
+        "stopRequested": {
+          "type": "boolean"
+        },
+        "executionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nativeRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observedAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "attemptId",
+        "state",
+        "stopRequested",
+        "executionId",
+        "nativeRef",
+        "observedAt"
+      ],
+      "additionalProperties": false
+    },
+    "TaskStopRequest": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "reason": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "attemptId",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "TaskStopResponse": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "stopRequested": {
+          "const": true
+        },
+        "state": {
+          "$ref": "#/$defs/State"
+        }
+      },
+      "required": [
+        "attemptId",
+        "stopRequested",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "TaskConfirmStoppedRequest": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "attemptId",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "TaskConfirmStoppedResponse": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "state": {
+          "const": "stopped"
+        }
+      },
+      "required": [
+        "attemptId",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "ResultPublishRequest": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "resultVersion": {
+          "$ref": "#/$defs/ResultVersion"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "failed",
+            "stopped"
+          ]
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "minItems": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "attemptId",
+        "resultVersion",
+        "outcome",
+        "entries",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "ResultPublishResponse": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "resultVersion": {
+          "$ref": "#/$defs/ResultVersion"
+        },
+        "manifestHash": {
+          "$ref": "#/$defs/Hash"
+        }
+      },
+      "required": [
+        "attemptId",
+        "resultVersion",
+        "manifestHash"
+      ],
+      "additionalProperties": false
+    },
+    "ResultCollectRequest": {
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "resultVersion": {
+          "$ref": "#/$defs/ResultVersion"
+        },
+        "entryIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "destinationBoundary": {
+          "$ref": "#/$defs/Boundary"
+        },
+        "exportGrantRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "required": [
+        "attemptId",
+        "resultVersion",
+        "entryIds",
+        "destinationBoundary",
+        "exportGrantRefs"
+      ],
+      "additionalProperties": false
+    },
+    "ResultCollectResponse": {
+      "type": "object",
+      "properties": {
+        "receiptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "resultVersion": {
+          "$ref": "#/$defs/ResultVersion"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "minItems": 1
+        },
+        "collectedAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "receiptId",
+        "attemptId",
+        "resultVersion",
+        "entries",
+        "collectedAt"
+      ],
+      "additionalProperties": false
+    },
+    "HandoffExportRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "$ref": "#/$defs/Id"
+        },
+        "attemptId": {
+          "$ref": "#/$defs/Id"
+        },
+        "resultVersion": {
+          "$ref": "#/$defs/ResultVersion"
+        },
+        "snapshotId": {
+          "$ref": "#/$defs/Id"
+        },
+        "requiredDecisionIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "uniqueItems": true
+        },
+        "requiredFiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "minItems": 1
+        },
+        "destinationBoundary": {
+          "$ref": "#/$defs/Boundary"
+        },
+        "exportGrantRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        }
+      },
+      "required": [
+        "projectId",
+        "attemptId",
+        "resultVersion",
+        "snapshotId",
+        "requiredDecisionIds",
+        "requiredFiles",
+        "destinationBoundary",
+        "exportGrantRefs"
+      ],
+      "additionalProperties": false
+    },
+    "HandoffExportResponse": {
+      "type": "object",
+      "properties": {
+        "handoffId": {
+          "$ref": "#/$defs/Id"
+        },
+        "contentHash": {
+          "$ref": "#/$defs/Hash"
+        },
+        "relativeLocator": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "handoffId",
+        "contentHash",
+        "relativeLocator"
+      ],
+      "additionalProperties": false
+    },
+    "HandoffAssessRequest": {
+      "type": "object",
+      "properties": {
+        "handoffId": {
+          "$ref": "#/$defs/Id"
+        },
+        "workspace": {
+          "$ref": "#/$defs/Workspace"
+        },
+        "planVersion": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "handoffId",
+        "workspace",
+        "planVersion"
+      ],
+      "additionalProperties": false
+    },
+    "HandoffAssessResponse": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "blocked"
+          ]
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        },
+        "observedAt": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "required": [
+        "status",
+        "missing",
+        "evidence",
+        "observedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "project.register"
+            },
+            "payload": {
+              "$ref": "#/$defs/ProjectRegisterRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "context.import"
+            },
+            "payload": {
+              "$ref": "#/$defs/ContextImportRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "context.search"
+            },
+            "payload": {
+              "$ref": "#/$defs/ContextSearchRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "context.snapshot"
+            },
+            "payload": {
+              "$ref": "#/$defs/ContextSnapshotRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "adapter.describe"
+            },
+            "payload": {
+              "$ref": "#/$defs/AdapterDescribeRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.dispatch"
+            },
+            "payload": {
+              "$ref": "#/$defs/TaskDispatchRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.start"
+            },
+            "payload": {
+              "$ref": "#/$defs/TaskStartRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.inspect"
+            },
+            "payload": {
+              "$ref": "#/$defs/TaskInspectRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.stop"
+            },
+            "payload": {
+              "$ref": "#/$defs/TaskStopRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.confirmStopped"
+            },
+            "payload": {
+              "$ref": "#/$defs/TaskConfirmStoppedRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "result.publish"
+            },
+            "payload": {
+              "$ref": "#/$defs/ResultPublishRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "result.collect"
+            },
+            "payload": {
+              "$ref": "#/$defs/ResultCollectRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "handoff.export"
+            },
+            "payload": {
+              "$ref": "#/$defs/HandoffExportRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "handoff.assess"
+            },
+            "payload": {
+              "$ref": "#/$defs/HandoffAssessRequest"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "payload"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Response": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "project.register"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/ProjectRegisterResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "context.import"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/ContextImportResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "context.search"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/ContextSearchResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "context.snapshot"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/ContextSnapshotResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "adapter.describe"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/AdapterDescribeResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.dispatch"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/TaskDispatchResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.start"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/TaskStartResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.inspect"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/TaskInspectResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.stop"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/TaskStopResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "task.confirmStopped"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/TaskConfirmStoppedResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "result.publish"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/ResultPublishResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "result.collect"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/ResultCollectResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "handoff.export"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/HandoffExportResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "const": "handoff.assess"
+            },
+            "outcome": {
+              "const": "ok"
+            },
+            "data": {
+              "$ref": "#/$defs/HandoffAssessResponse"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "apiVersion": {
+              "const": "1"
+            },
+            "requestId": {
+              "$ref": "#/$defs/Id"
+            },
+            "operation": {
+              "enum": [
+                "project.register",
+                "context.import",
+                "context.search",
+                "context.snapshot",
+                "adapter.describe",
+                "task.dispatch",
+                "task.start",
+                "task.inspect",
+                "task.stop",
+                "task.confirmStopped",
+                "result.publish",
+                "result.collect",
+                "handoff.export",
+                "handoff.assess"
+              ]
+            },
+            "outcome": {
+              "const": "error"
+            },
+            "error": {
+              "$ref": "#/$defs/Error"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "requestId",
+            "operation",
+            "outcome",
+            "error"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Request"
+    },
+    {
+      "$ref": "#/$defs/Response"
+    }
+  ]
+}
