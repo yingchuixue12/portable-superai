@@ -114,7 +114,7 @@ python3 superai.py result --attempt task-001
 python3 superai.py collect --attempt task-001 --output /私有目录/task-001.json --boundary personal --entry answer --entry execution
 ```
 
-answer 保存 UTF-8 回答副本，prompt 保存完整实际提示词副本，execution 保存原机 execution.json 引用。回执记录实际选择、摘要、尝试和版本。引用在另一台机器上可能需要回原机查询。重复同一请求返回原回执，改变选择或来源需另用输出路径。目标文件系统需要支持硬链接，发生错误时保留原机结果，按原请求重试。Windows 和真实 U 盘继续按现场验收执行。
+answer 保存 UTF-8 回答副本，prompt 保存完整实际提示词副本，execution 保存原机 execution.json 引用。回执记录实际选择、摘要、尝试和版本。引用在另一台机器上可能需要回原机查询。重复同一请求返回原回执，改变选择或来源需另用输出路径。输出旁保留 .lock 锁文件供并发发布复用，进程退出会释放实际锁。发生错误时保留原机结果，按原请求重试。Windows 和真实 U 盘继续按现场验收执行。
 
 ## 保存任务、步骤和原始要求
 

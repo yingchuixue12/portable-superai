@@ -1,5 +1,6 @@
 """Publish selected immutable result copies and references with one collection receipt."""
 
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -61,6 +62,32 @@ def collection_payload(path, attempt, selection, boundary):
             'entries': [entries[name] for name in selected]}
 
 
+@contextmanager
+def collection_lock(output):
+    """Keep one stable lock inode so independent collectors serialize publication."""
+    lock_path = output.with_name(output.name + '.lock')
+    descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    with os.fdopen(descriptor, 'r+b') as stream:
+        if os.name == 'posix':
+            import fcntl
+            fcntl.flock(stream, fcntl.LOCK_EX)
+        else:
+            import msvcrt
+            if stream.seek(0, os.SEEK_END) == 0:
+                stream.write(b'0')
+                stream.flush()
+            stream.seek(0)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            if os.name == 'posix':
+                fcntl.flock(stream, fcntl.LOCK_UN)
+            else:
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+
+
 def collect(path, attempt, output, selection, boundary):
     payload = collection_payload(path, attempt, selection, boundary)
     output = Path(output).expanduser().resolve()
@@ -76,28 +103,29 @@ def collect(path, attempt, output, selection, boundary):
             stream.write(encode(receipt))
             stream.flush()
             os.fsync(stream.fileno())
-        try:
-            os.link(temporary, output)
-        except FileExistsError:
-            try:
-                existing = json.loads(output.read_text(encoding='utf-8'))
-            except (json.JSONDecodeError, UnicodeError):
-                raise UserError('收取目标内容无法核对，请保留原件') from None
-            if not isinstance(existing, dict):
-                raise UserError('收取目标内容无法核对，请保留原件')
-            original_payload = {key: value for key, value in existing.items()
-                                if key not in ('payloadHash', 'collectedAt')}
-            compatible_payload = dict(payload)
-            if 'manifestHash' not in original_payload:
-                compatible_payload.pop('manifestHash')
-            original_hash = hashlib.sha256(encode(original_payload).encode()).hexdigest()
-            if (original_payload != compatible_payload or existing.get('payloadHash') != original_hash
-                    or not isinstance(existing.get('collectedAt'), str)):
-                raise UserError('收取目标已绑定另一来源、选择或内容')
-            receipt = existing
-        with output.open('r+b') as stream:
-            os.fsync(stream.fileno())
-        sync_directory(output.parent)
+        with collection_lock(output):
+            if output.exists():
+                try:
+                    existing = json.loads(output.read_text(encoding='utf-8'))
+                except (json.JSONDecodeError, UnicodeError):
+                    raise UserError('收取目标内容无法核对，请保留原件') from None
+                if not isinstance(existing, dict):
+                    raise UserError('收取目标内容无法核对，请保留原件')
+                original_payload = {key: value for key, value in existing.items()
+                                    if key not in ('payloadHash', 'collectedAt')}
+                compatible_payload = dict(payload)
+                if 'manifestHash' not in original_payload:
+                    compatible_payload.pop('manifestHash')
+                original_hash = hashlib.sha256(encode(original_payload).encode()).hexdigest()
+                if (original_payload != compatible_payload or existing.get('payloadHash') != original_hash
+                        or not isinstance(existing.get('collectedAt'), str)):
+                    raise UserError('收取目标已绑定另一来源、选择或内容')
+                receipt = existing
+            else:
+                os.replace(temporary, output)
+            with output.open('r+b') as stream:
+                os.fsync(stream.fileno())
+            sync_directory(output.parent)
     finally:
         temporary.unlink(missing_ok=True)
     return {'output': str(output), 'receipt': receipt}
