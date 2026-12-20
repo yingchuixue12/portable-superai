@@ -18,6 +18,7 @@
 | history | project，可选 contains | 返回导入原文、来源与经 SuperAI 发出的任务和结果；每条运行包含 Agent、工作目录、状态、回答、版本与原生引用 |
 | run | project、attempt、task，可选 agent、workspace、zcode-home、background、context-limit、context-id | 冻结历史和实际提示词，持久预留后调用选定 CLI；相同 attempt/task 重放返回原记录 |
 | dispatch | project、Codex 与 ZCode 各自的 attempt、task、独立 workspace，可选 zcode-home | 单个请求在一个 SQLite 事务中预留两条任务，检查目录隔离后并行执行；配置或预留失败时两条一起回滚，返回两个结果 |
+| collect | attempt、output、boundary、entry（可重复） | 按明确选择发布回答/提示词副本及执行引用，原子保存完整 JSON 回执，原请求幂等重试 |
 | inspect | attempt | 回读实际任务、所用上下文、提示词摘要、执行状态、结果和本机日志位置 |
 | reconcile | attempt，可选 resume-unstarted | 从已发布完成回执恢复尚未提交的结果。显式 resume-unstarted 只允许从未记录启动的预留任务按原快照继续 |
 | chat | project | 交互输入任务，使用同一 run 用例保存上下文和结果；输入 `/dispatch` 可逐项填写两边任务，或发送明确的“让 Codex 做……，让 ZCode 做……”请求，再填写独立工作目录 |
@@ -110,3 +111,17 @@ reconcile 默认只对账。显式 resume-unstarted 会尝试按原快照启动�
 A1.2 沿用现有 CLI 和 SQLite 事务接口。打开旧库时，结构升级与当前用例在同一事务中提交。升级中途遇到写入失败或权限拒绝时，CLI 返回错误，旧库的版本号、结构和原文均应完整回滚。排除故障后通过原 CLI 再次打开，升级到当前版本并回读原文。验收使用临时合成旧库，并核对失败前后的结构、版本及原始消息。
 
 迁移故障验收已通过 tests/test_migrations.py。合成 v1 库升级至 v4 后注入盘满异常或 SQLite 权限拒绝，失败后完整结构、版本和消息保持一致。随后使用 history CLI 重试成功升级至 v6，中文原文可读，重复打开、完整性和外键检查通过。盘满场景为异常注入，物理介质实测继续按 A5 执行。
+
+## 上下文快照与撤回验收约定
+
+A1.7 使用 run 的既有持久记录作为快照。inspect 返回冻结提示词、prompt_hash、context_ids 和 context_selection，包含顺序、遗漏及截断范围。撤回只作用于未来选取，已预留和已完成尝试均按原记录回读。重放已有 attempt 沿用原快照，显式选取已撤回条目必须在创建新任务前拒绝。通过正常 CLI 和重新打开数据库核对截断文本与原文区间、实际送给执行器的文本、撤回后的历史证据及备份回读。
+
+## 备份发布与失败约定
+
+A6.4 的 MVP 部分继续沿用 backup、receive-history 和 inspect。备份独占创建目标名称，完成 SQLite 一致性快照、格式标记、完整性检查、文件与目录同步和摘要计算后才返回成功回执。目标已存在时返回错误，写入、校验或同步失败时清理本次目标文件。操作期间目标路径可能存在，使用方应等待成功回执后再携带或接回。接回损坏备份须返回错误且保留目标原记录。已有活动执行继续保留 unknown 和原始执行证据。完整交接记录恢复待 A4 相应数据模型实现后验收。
+
+## 结果收取接口与状态约定
+
+A2.6、A2.7 的 MVP 入口为 `collect --attempt <id> --output <json> --boundary <归属> --entry answer --entry execution`。entry 可重复选择 answer、prompt、execution，其中 answer 与 prompt 收取 UTF-8 文本副本，execution 保存原机 execution.json 的绝对引用。选项必填，输出携带实际选择、项目、归属、attempt、结果版本 1、提示词摘要、每项摘要及副本/引用类型。来源为终态 completed 或 failed，unknown 返回错误。归属参数必须匹配来源项目。
+
+收取先写输出同目录临时文件，fsync 后以独占硬链接发布目标，fsync 父目录后返回回执。单个 JSON 同时包含副本、引用和收取回执，发布之前不会出现半份正式记录。相同来源、选择和目标重复请求返回原回执，同目标改选条目或改来源返回冲突。同步失败保留可校验的完整目标，原请求重试核对并补同步；发布前失败清理临时文件。原机资料库、原始结果和既有收取文件保留。目标文件系统需要支持同目录硬链接，失败时返回错误。收取文本由显式 entry 选择决定，真实介质及跨系统行为在 A5 验收。

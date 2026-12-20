@@ -14,8 +14,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
+from result_collection import collect
 from codex_history import HistoryError, discover, read_session
-from superai_store import APPLICATION_ID, ARCHIVE_ID, UserError, database, encode, inspect, now, project_record
+from superai_store import APPLICATION_ID, ARCHIVE_ID, UserError, database, encode, inspect, now, project_record, sync_directory
 from codex_executor import execute_run, finish_run, reconcile, launch_background
 
 MAX_CONTEXT = 60000
@@ -103,6 +104,9 @@ def backup_history(path, output):
                 snapshot.commit()
                 if snapshot.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                     raise UserError("备份完整性检查未通过")
+        with output.open("r+b") as snapshot_file:
+            os.fsync(snapshot_file.fileno())
+        sync_directory(output.parent)
         digest = hashlib.sha256(output.read_bytes()).hexdigest()
     except BaseException:
         output.unlink(missing_ok=True)
@@ -607,6 +611,11 @@ def main(arguments=None):
     commands.add_parser("doctor")
     command = commands.add_parser("chat")
     command.add_argument("--project", type=identifier, required=True)
+    command = commands.add_parser("collect")
+    command.add_argument("--attempt", type=identifier, required=True)
+    command.add_argument("--output", type=Path, required=True)
+    command.add_argument("--entry", choices=("answer", "prompt", "execution"), action="append", required=True)
+    command.add_argument("--boundary", choices=("personal", "company", "public", "unclassified"), required=True)
     command = commands.add_parser("backup")
     command.add_argument("--output", type=Path, required=True)
     command = commands.add_parser("receive-history")
@@ -677,6 +686,8 @@ def main(arguments=None):
                 result["matchedSessions"] = len(result["sessions"])
         elif args.command == "receive-history":
             result = receive_history(args.database, args.source, args.project, args.workspace)
+        elif args.command == "collect":
+            result = collect(args.database, args.attempt, args.output, args.entry, args.boundary)
         elif args.command == "backup":
             result = backup_history(args.database, args.output)
         elif args.command == "projects":

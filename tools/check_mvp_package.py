@@ -58,7 +58,35 @@ def main():
         messages = call("history", "--project", "demo", "--contains", "中文")["messages"]
         if len(messages) != 1 or messages[0]["text"] != "中文上下文可回读":
             raise SystemExit("Packaged history did not round-trip Unicode")
-    print("Verified package allowlist, hashes, standalone CLI, import replay and Unicode history.")
+        seed = """
+import hashlib
+from pathlib import Path
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1])
+import superai
+store = Path(sys.argv[2])
+with patch.object(superai.shutil, 'which', return_value='codex'):
+    superai.prepare_run(store, 'demo', 'packaged-result', 'Synthetic packaged result')
+record = superai.inspect(store, 'packaged-result')
+answer = 'PACKAGED_COLLECTION_OK 中文'
+superai.finish_run(store, 'packaged-result', {
+    'attempt': 'packaged-result', 'promptHash': record['prompt_hash'], 'state': 'completed',
+    'answer': answer, 'answerHash': hashlib.sha256(answer.encode()).hexdigest(),
+    'diagnostic': 'synthetic completion for standalone collection acceptance',
+})
+"""
+        subprocess.run([sys.executable, "-c", seed, str(code), str(database)],
+                       check=True, capture_output=True, encoding="utf-8", timeout=20)
+        collected = directory / "portable results" / "result.json"
+        arguments = ("collect", "--attempt", "packaged-result", "--output", str(collected),
+                     "--boundary", "personal", "--entry", "answer")
+        receipt = call(*arguments)
+        if receipt["receipt"]["entries"][0]["text"] != "PACKAGED_COLLECTION_OK 中文":
+            raise SystemExit("Packaged collection did not preserve the selected answer")
+        if call(*arguments) != receipt:
+            raise SystemExit("Packaged collection replay changed the receipt")
+    print("Verified package hashes, standalone CLI, import replay, Unicode history and collection replay.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,151 @@
+"""Exercise explicit result collection and recoverable publication through the CLI."""
+
+from contextlib import redirect_stdout
+import hashlib
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import result_collection
+import superai
+
+
+class CollectionTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='superai collection ')
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.store = self.root / 'host.db'
+        self.workspace = self.root / 'workspace'
+        self.workspace.mkdir()
+        self.output = self.root / 'portable' / 'receipt.json'
+        superai.register(self.store, 'demo', self.workspace, 'personal')
+        superai.note(self.store, 'demo', 'rule', '合成上下文')
+
+        def external(command, **kwargs):
+            Path(command[command.index('-o') + 1]).write_text('COLLECT_OK 中文', encoding='utf-8')
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(superai.shutil, 'which', return_value='codex'), \
+                patch.object(superai.subprocess, 'run', side_effect=external):
+            self.record = superai.run(self.store, 'demo', 'original', 'Synthetic task')
+
+    def cli(self, *arguments):
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            status = superai.main(['--database', str(self.store), *arguments])
+        return status, json.loads(stream.getvalue())
+
+    def request(self, *entries):
+        arguments = ['collect', '--attempt', 'original', '--output', str(self.output), '--boundary', 'personal']
+        for entry in entries:
+            arguments.extend(['--entry', entry])
+        return self.cli(*arguments)
+
+    def test_collect_copies_only_selected_text_and_keeps_execution_as_reference(self):
+        status, result = self.request('answer', 'execution', 'answer')
+        self.assertEqual(status, 0)
+        receipt = result['receipt']
+        self.assertEqual(receipt['selection'], ['answer', 'execution'])
+        self.assertEqual(receipt['attempt'], 'original')
+        self.assertEqual(receipt['resultVersion'], 1)
+        answer, execution = receipt['entries']
+        self.assertEqual(answer['kind'], 'copy')
+        self.assertEqual(answer['text'], 'COLLECT_OK 中文')
+        self.assertEqual(answer['sha256'], hashlib.sha256(answer['text'].encode()).hexdigest())
+        self.assertEqual(execution['kind'], 'reference')
+        self.assertEqual(execution['digestScope'], 'reference-text')
+        self.assertTrue(Path(execution['reference']).is_file())
+        self.assertNotIn('text', execution)
+        self.assertNotIn('prompt', receipt)
+        self.assertEqual(json.loads(self.output.read_text(encoding='utf-8')), receipt)
+        self.assertEqual(self.request('execution', 'answer'), (0, result))
+        self.assertEqual(superai.inspect(self.store, 'original'), self.record)
+
+    def test_prepublish_failure_leaves_old_receipt_and_source_intact_then_retry_succeeds(self):
+        previous = self.root / 'previous.json'
+        previous.write_text('previous complete collection', encoding='utf-8')
+        with patch.object(result_collection.os, 'link', side_effect=OSError('synthetic disk full')):
+            status, result = self.request('answer')
+        self.assertEqual(status, 2)
+        self.assertIn('disk full', result['error'])
+        self.assertFalse(self.output.exists())
+        self.assertEqual(list(self.output.parent.glob('*.tmp')), [])
+        self.assertEqual(previous.read_text(), 'previous complete collection')
+        self.assertEqual(superai.inspect(self.store, 'original'), self.record)
+        self.assertEqual(self.request('answer')[0], 0)
+
+    def test_file_sync_failure_publishes_nothing_and_retry_succeeds(self):
+        with patch.object(result_collection.os, 'fsync', side_effect=OSError('synthetic disk full during write')):
+            status, result = self.request('answer', 'prompt')
+        self.assertEqual(status, 2)
+        self.assertIn('disk full', result['error'])
+        self.assertFalse(self.output.exists())
+        self.assertEqual(list(self.output.parent.glob('*.tmp')), [])
+        self.assertEqual(superai.inspect(self.store, 'original'), self.record)
+        status, result = self.request('answer', 'prompt')
+        self.assertEqual(status, 0)
+        entries = {entry['name']: entry for entry in result['receipt']['entries']}
+        self.assertEqual(entries['prompt']['text'], self.record['prompt'])
+
+    def test_lost_response_after_publication_retries_with_same_receipt(self):
+        with patch.object(result_collection, 'sync_directory', side_effect=OSError('synthetic disconnect')):
+            status, result = self.request('answer')
+        self.assertEqual(status, 2)
+        self.assertIn('disconnect', result['error'])
+        saved = self.output.read_bytes()
+        self.assertEqual(list(self.output.parent.glob('*.tmp')), [])
+        status, result = self.request('answer')
+        self.assertEqual(status, 0)
+        self.assertEqual(result['receipt'], json.loads(saved))
+        self.assertEqual(self.output.read_bytes(), saved)
+
+    def test_existing_receipt_rejects_changed_selection_or_tampered_content(self):
+        self.assertEqual(self.request('answer')[0], 0)
+        saved = self.output.read_bytes()
+        self.assertEqual(self.request('answer', 'prompt')[0], 2)
+        self.assertEqual(self.output.read_bytes(), saved)
+        receipt = json.loads(saved)
+        receipt['entries'][0]['text'] = 'altered'
+        self.output.write_text(json.dumps(receipt), encoding='utf-8')
+        altered = self.output.read_bytes()
+        self.assertEqual(self.request('answer')[0], 2)
+        self.assertEqual(self.output.read_bytes(), altered)
+
+    def test_unknown_execution_and_boundary_mismatch_publish_nothing(self):
+        with patch.object(superai.shutil, 'which', return_value='codex'):
+            superai.prepare_run(self.store, 'demo', 'pending', 'Unfinished synthetic task')
+        status, result = self.cli('collect', '--attempt', 'pending', '--output', str(self.output),
+                                  '--boundary', 'personal', '--entry', 'answer')
+        self.assertEqual(status, 2)
+        self.assertIn('终态', result['error'])
+        status, result = self.cli('collect', '--attempt', 'original', '--output', str(self.output),
+                                  '--boundary', 'company', '--entry', 'answer')
+        self.assertEqual(status, 2)
+        self.assertIn('归属', result['error'])
+        self.assertFalse(self.output.exists())
+
+    def test_two_cli_processes_collect_same_result_with_one_stable_receipt(self):
+        command = [sys.executable, str(Path(superai.__file__)), '--database', str(self.store),
+                   'collect', '--attempt', 'original', '--output', str(self.output),
+                   '--boundary', 'personal', '--entry', 'answer']
+        callers = [subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                   for _ in range(2)]
+        responses = []
+        for caller in callers:
+            stdout, stderr = caller.communicate(timeout=15)
+            self.assertEqual(caller.returncode, 0, stdout + stderr)
+            responses.append(json.loads(stdout))
+        self.assertEqual(responses[0], responses[1])
+        self.assertEqual(json.loads(self.output.read_text(encoding='utf-8')), responses[0]['receipt'])
+        self.assertEqual(list(self.output.parent.glob('*.tmp')), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

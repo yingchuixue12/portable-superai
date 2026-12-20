@@ -132,6 +132,51 @@ class AgentTests(unittest.TestCase):
             with self.assertRaisesRegex(superai.UserError, "工作目录存在待核对执行"):
                 superai.prepare_run(self.store, "demo", "conflict", "Overlap", workspace=conflict_workspace)
 
+    def test_cross_project_overlapping_paths_block_until_original_completion(self):
+        parent = self.root / "shared checkout"
+        nested = parent / "nested"
+        nested.mkdir(parents=True)
+        independent = self.root / "independent checkout"
+        independent.mkdir()
+        superai.register(self.store, "other", parent, "personal")
+        with patch.object(superai.shutil, "which", return_value="codex"):
+            self.assertTrue(superai.prepare_run(self.store, "demo", "occupied", "Original task", workspace=nested))
+            for number, workspace in enumerate((parent, nested)):
+                with self.subTest(workspace=workspace):
+                    status, result = self.cli("run", "--project", "other", "--attempt", f"overlap-{number}",
+                                              "--workspace", str(workspace), "--task", "Conflicting task")
+                    self.assertEqual(status, 2)
+                    self.assertIn("occupied", result["error"])
+            self.assertTrue(superai.prepare_run(self.store, "other", "independent", "Independent task",
+                                                workspace=independent))
+        occupied = superai.inspect(self.store, "occupied")
+        answer = "Original task complete"
+        superai.finish_run(self.store, "occupied", {
+            "attempt": "occupied", "promptHash": occupied["prompt_hash"], "state": "completed",
+            "answer": answer, "answerHash": hashlib.sha256(answer.encode()).hexdigest(),
+            "diagnostic": "synthetic completion releases only the original directory",
+        })
+        with patch.object(superai.shutil, "which", return_value="codex"):
+            self.assertTrue(superai.prepare_run(self.store, "other", "after-completion", "Next task",
+                                                workspace=parent))
+        self.assertEqual(superai.inspect(self.store, "independent")["state"], "unknown")
+        self.assertEqual(len(superai.history(self.store, "other")["runs"]), 2)
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux symbolic-link workspace acceptance")
+    def test_workspace_symlink_alias_cannot_bypass_cross_project_reservation(self):
+        workspace = self.root / "real checkout"
+        workspace.mkdir()
+        alias = self.root / "aliased checkout"
+        alias.symlink_to(workspace, target_is_directory=True)
+        superai.register(self.store, "alias-project", alias, "personal")
+        with patch.object(superai.shutil, "which", return_value="codex"):
+            self.assertTrue(superai.prepare_run(self.store, "demo", "real-path", "Original task", workspace=workspace))
+            status, result = self.cli("run", "--project", "alias-project", "--attempt", "alias-path",
+                                      "--workspace", str(alias), "--task", "Conflicting alias task")
+        self.assertEqual(status, 2)
+        self.assertIn("real-path", result["error"])
+        self.assertEqual(superai.history(self.store, "alias-project")["runs"], [])
+
     def test_schema_v5_migration_removes_project_wide_unknown_lock(self):
         first_workspace = self.root / "first"
         second_workspace = self.root / "second"

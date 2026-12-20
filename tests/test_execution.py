@@ -154,6 +154,44 @@ class ExecutionTests(unittest.TestCase):
             superai.backup_history(self.root / "missing.db", self.root / "missing-backup.db")
         self.assertFalse((self.root / "missing.db").exists())
 
+    def test_backup_sync_failure_cleans_partial_target_and_allows_retry(self):
+        superai.note(self.store, "demo", "retained", "Synthetic original memory")
+        previous = self.root / "previous.db"
+        superai.backup_history(self.store, previous)
+        previous_bytes = previous.read_bytes()
+        original_history = superai.history(self.store, "demo")
+        target = self.root / "new backup.db"
+        for failure in ("file-sync", "directory-sync"):
+            with self.subTest(failure=failure):
+                attribute = "fsync" if failure == "file-sync" else "sync_directory"
+                owner = superai.os if failure == "file-sync" else superai
+                with patch.object(owner, attribute, side_effect=OSError("synthetic backup sync failure")):
+                    status, result = self.cli("backup", "--output", str(target))
+                self.assertEqual(status, 2)
+                self.assertIn("sync failure", result["error"])
+                self.assertFalse(target.exists())
+                self.assertEqual(previous.read_bytes(), previous_bytes)
+                self.assertEqual(superai.history(self.store, "demo"), original_history)
+        status, receipt = self.cli("backup", "--output", str(target))
+        self.assertEqual(status, 0)
+        self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), receipt["sha256"])
+        self.assertEqual(superai.history(target, "demo"), original_history)
+
+    def test_corrupt_history_backup_cannot_change_existing_receiver(self):
+        superai.note(self.store, "demo", "source", "Source memory")
+        archive = self.root / "damaged.db"
+        superai.backup_history(self.store, archive)
+        content = archive.read_bytes()
+        archive.write_bytes(content[:100])
+        receiver = self.root / "receiver.db"
+        superai.register(receiver, "demo", self.workspace, "personal")
+        superai.note(receiver, "demo", "local", "Existing receiver memory")
+        before = receiver.read_bytes()
+        with self.assertRaises(superai.sqlite3.DatabaseError):
+            superai.receive_history(receiver, archive, "demo", self.workspace)
+        self.assertEqual(receiver.read_bytes(), before)
+        self.assertEqual(superai.history(receiver, "demo")["messages"][0]["text"], "Existing receiver memory")
+
     def test_relocation_preserves_history_and_requires_no_unknown_execution(self):
         destination = self.root / "relocated"
         destination.mkdir()
@@ -201,6 +239,59 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(counter.read_text(), "call\n")
         messages = superai.history(self.store, "demo")["messages"]
         self.assertEqual(len(messages), 2)
+
+    @unittest.skipUnless(sys.platform == "linux", "Ubuntu process reservation integration")
+    def test_different_attempts_racing_for_shared_workspace_reserve_only_one(self):
+        bin_dir = self.root / "conflict-bin"
+        bin_dir.mkdir()
+        codex = bin_dir / "codex"
+        counter = self.root / "conflict-calls.txt"
+        release = self.root / "release-worker"
+        codex.write_text(
+            f"#!{sys.executable}\n"
+            "import pathlib, sys, time\n"
+            "if '--version' in sys.argv:\n"
+            "    print('codex-cli conflict-test')\n"
+            "else:\n"
+            "    sys.stdin.read()\n"
+            f"    with open({str(counter)!r}, 'a') as stream: stream.write('call\\n')\n"
+            "    deadline = time.monotonic() + 10\n"
+            f"    while not pathlib.Path({str(release)!r}).exists() and time.monotonic() < deadline:\n"
+            "        time.sleep(0.02)\n"
+            "    pathlib.Path(sys.argv[sys.argv.index('-o') + 1]).write_text('CONFLICT_OK')\n",
+            encoding="utf-8")
+        codex.chmod(0o700)
+        environment = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}
+        base = [sys.executable, str(Path(superai.__file__)), "--database", str(self.store), "run",
+                "--project", "demo", "--task", "Read synthetic input", "--background"]
+        callers = []
+        try:
+            callers = [subprocess.Popen([*base, "--attempt", attempt], stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, text=True, env=environment)
+                       for attempt in ("race-first", "race-second")]
+            responses = []
+            for caller in callers:
+                stdout, stderr = caller.communicate(timeout=15)
+                self.assertFalse(stderr, stderr)
+                responses.append((caller.returncode, json.loads(stdout)))
+            self.assertCountEqual([status for status, result in responses], [0, 2])
+            accepted = next(result for status, result in responses if status == 0)
+            rejected = next(result for status, result in responses if status == 2)
+            self.assertIn(accepted["id"], rejected["error"])
+        finally:
+            release.touch()
+            for caller in callers:
+                if caller.poll() is None:
+                    caller.communicate(timeout=15)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            record = superai.reconcile(self.store, accepted["id"])
+            if record["state"] != "unknown":
+                break
+            time.sleep(0.05)
+        self.assertEqual(record["state"], "completed", record)
+        self.assertEqual(counter.read_text(), "call\n")
+        self.assertEqual(len(superai.history(self.store, "demo")["runs"]), 1)
 
     @unittest.skipUnless(sys.platform == "linux", "Ubuntu background integration")
     def test_detached_worker_survives_cli_exit_and_replay_uses_original(self):

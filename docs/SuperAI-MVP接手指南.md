@@ -104,3 +104,13 @@ python3 tools/accept_mvp.py --directory /私有目录/全新验收目录 --real-
 ```
 
 完整实现范围及验收说明保存在程序的 `docs/SuperAI-MVP.md`。chat 识别明确指派给两个 Agent 的句式，未标明 Agent 的普通请求不会自动拆分。Windows 真机、真实 ZCode 账号、ZCode 项目文件操作和原生叫停仍在后续范围。
+
+## 选取结果带走
+
+任务发布终态后，可显式选择要带走的条目。下例收取回答文本副本和原机执行引用，资料归属需与项目一致。
+
+```sh
+python3 superai.py collect --attempt task-001 --output /私有目录/task-001.json --boundary personal --entry answer --entry execution
+```
+
+answer 保存 UTF-8 回答副本，prompt 保存完整实际提示词副本，execution 保存原机 execution.json 引用。回执记录实际选择、摘要、尝试和版本。引用在另一台机器上可能需要回原机查询。重复同一请求返回原回执，改变选择或来源需另用输出路径。目标文件系统需要支持硬链接，发生错误时保留原机结果，按原请求重试。Windows 和真实 U 盘继续按现场验收执行。
