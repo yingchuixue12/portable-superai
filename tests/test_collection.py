@@ -193,7 +193,7 @@ class CollectionTests(unittest.TestCase):
         command = [sys.executable, str(Path(superai.__file__)), '--database', str(self.store),
                    'collect', '--attempt', 'original', '--output', str(self.output),
                    '--boundary', 'personal', '--entry', 'answer']
-        callers = [subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        callers = [subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
                    for _ in range(2)]
         responses = []
         for caller in callers:
