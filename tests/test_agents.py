@@ -46,7 +46,8 @@ class AgentTests(unittest.TestCase):
         version = subprocess.CompletedProcess("zcode", 0, stdout="zcode 0.18.4\n", stderr="")
         response = subprocess.CompletedProcess(
             "zcode", 0, stdout=json.dumps({"sessionId": "sess_synthetic", "response": "ZCODE_OK"}), stderr="")
-        with patch.object(superai.shutil, "which", side_effect=lambda name: {
+        with patch.object(superai.sys, "platform", "linux"), \
+                patch.object(superai.shutil, "which", side_effect=lambda name: {
                 "zcode": str(executable), "node": str(node), "bwrap": str(bwrap)}.get(name)), \
                 patch.object(zcode_executor.subprocess, "run", side_effect=[version, response]) as runner:
             status, result = self.cli("run", "--project", "demo", "--attempt", "zcode-task",
@@ -98,7 +99,13 @@ class AgentTests(unittest.TestCase):
             "    print(json.dumps({'type': 'thread.started', 'thread_id': 'thread_synthetic'}))\n",
             encoding="utf-8")
         executable.chmod(0o700)
-        with patch.object(superai.shutil, "which", return_value=str(executable)):
+        actual_run = subprocess.run
+
+        def portable_cli(command, **kwargs):
+            return actual_run([sys.executable, *command], **kwargs)
+
+        with patch.object(superai.shutil, "which", return_value=str(executable)), \
+                patch.object(superai.subprocess, "run", side_effect=portable_cli):
             status, result = self.cli("run", "--project", "demo", "--attempt", "codex-task",
                                       "--agent", "codex", "--workspace", str(workspace),
                                       "--task", "Synthetic Codex task")
