@@ -86,7 +86,28 @@ superai.finish_run(store, 'packaged-result', {
             raise SystemExit("Packaged collection did not preserve the selected answer")
         if call(*arguments) != receipt:
             raise SystemExit("Packaged collection replay changed the receipt")
-    print("Verified package hashes, standalone CLI, import replay, Unicode history and collection replay.")
+        def git(*arguments):
+            return subprocess.run(["git", "-C", str(workspace), *arguments], check=True,
+                                  capture_output=True, encoding="utf-8", timeout=20).stdout.strip()
+
+        git("init", "-b", "main")
+        git("config", "core.autocrlf", "false")
+        (workspace / ".superai-project-id").write_bytes(b"demo\n")
+        (workspace / "values.txt").write_bytes(b"COUNT=21\n")
+        git("add", ".")
+        git("-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.invalid",
+            "commit", "-m", "Synthetic package checkout")
+        handoff = directory / "portable results" / "handoff.json"
+        call("handoff-export", "--attempt", "packaged-result", "--collection", str(collected),
+             "--output", str(handoff), "--boundary", "personal", "--commit", git("rev-parse", "HEAD"),
+             "--target-ref", "refs/heads/main", "--next-step", "B", "--file", "values.txt",
+             "--required-entry", "answer")
+        database.unlink()
+        check = call("handoff-assess", "--handoff", str(handoff), "--workspace", str(workspace),
+                     "--plan-version", "1", "--step-id", "B")
+        if check["status"] != "ready" or database.exists():
+            raise SystemExit("Packaged handoff could not be assessed without the source database")
+    print("Verified standalone CLI, Unicode history, collection replay and source-independent handoff.")
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 from result_collection import collect, result_manifest
+from handoff import assess_handoff, export_handoff
 from codex_history import HistoryError, discover, read_session
 from superai_store import APPLICATION_ID, ARCHIVE_ID, UserError, database, encode, inspect, now, project_record, sync_directory
 from codex_executor import execute_run, finish_run, reconcile, launch_background
@@ -501,6 +502,40 @@ def run(path, project, attempt, task, context_limit=MAX_CONTEXT, context_ids=Non
     return launch_background(path, attempt, Path(__file__))
 
 
+def run_handoff(path, handoff, workspace, plan_version, step_id, assessment_hash, attempt, task):
+    workspace = Path(workspace).expanduser().resolve()
+    path = Path(path).expanduser().resolve()
+    if path.is_relative_to(workspace) or not path.is_file():
+        raise UserError("请先在源码目录之外登记接收项目")
+    if not task.strip():
+        raise UserError("任务不能为空")
+
+    def recheck():
+        result = assess_handoff(handoff, workspace, plan_version, step_id)
+        if result["status"] == "ready" and result["assessmentHash"] != assessment_hash:
+            result["status"] = "blocked"
+            result["missing"].append("交接证据已变化，请重新评估")
+        return result
+
+    check = recheck()
+    if check["status"] != "ready":
+        return check
+    with database(path) as db:
+        project = project_record(db, check["project"])
+        if Path(project["workspace"]).resolve() != workspace or project["boundary"] != check["boundary"]:
+            raise UserError("接收目录或归属与项目登记不符")
+        check = recheck()
+        if check["status"] != "ready":
+            return check
+        intent = {"taskId": check["taskId"], "stepId": step_id, "planVersion": plan_version,
+                  "originalRequest": task, "handoffHash": check["handoffHash"],
+                  "assessmentHash": assessment_hash, "upstreamAttempt": check["upstreamAttempt"]}
+        actual_task = task + "\n\nUpstream result copies for reference:\n" + encode(check["entries"])
+        created = _prepare_run(db, path, check["project"], attempt, actual_task, MAX_CONTEXT, None,
+                               "codex", workspace, None, intent)
+    return execute_run(path, attempt) if created else reconcile(path, attempt)
+
+
 def doctor(path):
     codex = shutil.which("codex")
     version = None
@@ -623,6 +658,26 @@ def main(arguments=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("projects")
     commands.add_parser("doctor")
+    command = commands.add_parser("handoff-export")
+    command.add_argument("--attempt", type=identifier, required=True)
+    command.add_argument("--collection", type=Path, required=True)
+    command.add_argument("--output", type=Path, required=True)
+    command.add_argument("--boundary", choices=("personal", "company", "public", "unclassified"), required=True)
+    command.add_argument("--commit", required=True)
+    command.add_argument("--target-ref", required=True)
+    command.add_argument("--next-step", type=identifier, required=True)
+    command.add_argument("--file", action="append", required=True)
+    command.add_argument("--required-entry", choices=("answer", "prompt"), action="append", required=True)
+    for action in ("handoff-assess", "handoff-run"):
+        command = commands.add_parser(action)
+        command.add_argument("--handoff", type=Path, required=True)
+        command.add_argument("--workspace", type=Path, required=True)
+        command.add_argument("--plan-version", type=identifier, required=True)
+        command.add_argument("--step-id", type=identifier, required=True)
+        if action == "handoff-run":
+            command.add_argument("--assessment-hash", required=True)
+            command.add_argument("--attempt", type=identifier, required=True)
+            command.add_argument("--task", required=True)
     command = commands.add_parser("chat")
     command.add_argument("--project", type=identifier, required=True)
     command = commands.add_parser("collect")
@@ -696,6 +751,14 @@ def main(arguments=None):
             return chat(args.database, args.project)
         if args.command == "doctor":
             result = doctor(args.database)
+        elif args.command == "handoff-export":
+            result = export_handoff(args.database, args.attempt, args.collection, args.output, args.boundary,
+                                    args.commit, args.target_ref, args.next_step, args.file, args.required_entry)
+        elif args.command == "handoff-run":
+            result = run_handoff(args.database, args.handoff, args.workspace, args.plan_version,
+                                 args.step_id, args.assessment_hash, args.attempt, args.task)
+        elif args.command == "handoff-assess":
+            result = assess_handoff(args.handoff, args.workspace, args.plan_version, args.step_id)
         elif args.command == "codex-sessions":
             result = discover(args.codex_home)
             if args.cwd_contains:
@@ -739,11 +802,12 @@ def main(arguments=None):
         else:
             result = inspect(args.database, args.attempt)
         print(encode(result))
-        if args.command == "run" and not args.background and result["state"] != "completed":
+        if ((args.command == "run" and not args.background) or args.command == "handoff-run") and (
+                "state" in result and result["state"] != "completed"):
             return 1
         if args.command == "dispatch" and any(item["state"] != "completed" for item in result["results"]):
             return 1
-        return 1 if result.get("status") == "partial" else 0
+        return 1 if result.get("status") in ("partial", "blocked") else 0
     except (UserError, HistoryError, OSError, sqlite3.Error, UnicodeError) as error:
         print(encode({"error": str(error)}))
         return 2

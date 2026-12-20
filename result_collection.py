@@ -90,11 +90,16 @@ def collection_lock(output):
 
 def collect(path, attempt, output, selection, boundary):
     payload = collection_payload(path, attempt, selection, boundary)
+    return publish_record(payload, output, path)
+
+
+def publish_record(payload, output, protected_path):
+    """Publish an immutable JSON receipt, returning the original receipt on retry."""
     output = Path(output).expanduser()
     output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Resolve the existing parent so Windows uses the same spelling before and after publication.
     output = output.parent.resolve() / output.name
-    if output == Path(path).expanduser().resolve():
+    if output == Path(protected_path).expanduser().resolve():
         raise UserError('收取目标必须与来源资料库分开')
     expected = hashlib.sha256(encode(payload).encode()).hexdigest()
     receipt = {**payload, 'payloadHash': expected, 'collectedAt': now()}
