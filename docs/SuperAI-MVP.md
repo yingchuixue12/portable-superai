@@ -20,6 +20,9 @@
 | dispatch | project、Codex 与 ZCode 各自的 attempt、task、独立 workspace，可选 zcode-home | 单个请求在一个 SQLite 事务中预留两条任务，检查目录隔离后并行执行；配置或预留失败时两条一起回滚，返回两个结果 |
 | result | attempt | 查询终态结果版本、任务关联、可收取条目和稳定清单摘要 |
 | collect | attempt、output、boundary、entry（可重复） | 按明确选择发布回答/提示词副本及执行引用，原子保存完整 JSON 回执，原请求幂等重试 |
+| handoff-export | attempt、collection、output、boundary、commit、target-ref、next-step、file（可重复）、required-entry（可重复） | 从当前来源库核对收取回执，导出显式收取的终态文本及本地 Git 依赖证据 |
+| handoff-assess | handoff、workspace、plan-version、step-id | 脱离原机资料库核对交接摘要、计划、项目标记、分支、提交、工作文件及独立声明的必需文本，返回 ready 或 blocked |
+| handoff-run | handoff、workspace、plan-version、step-id、assessment-hash、attempt、task | 复核上一次 ready 的证据，匹配已登记项目后派发只读 Codex 任务，保留交接关联 |
 | inspect | attempt | 回读实际任务、所用上下文、提示词摘要、执行状态、结果和本机日志位置 |
 | reconcile | attempt，可选 resume-unstarted | 从已发布完成回执恢复尚未提交的结果。显式 resume-unstarted 只允许从未记录启动的预留任务按原快照继续 |
 | chat | project | 交互输入任务，使用同一 run 用例保存上下文和结果；输入 `/dispatch` 可逐项填写两边任务，或发送明确的“让 Codex 做……，让 ZCode 做……”请求，再填写独立工作目录 |
@@ -138,3 +141,13 @@ inspect 通过 context_selection.intent 回读原始关联；新任务执行记�
 ## 结果清单接口约定
 
 A2.5 的 MVP 入口为 `result --attempt <id>`，输出 resultVersion=1 的不可变文本结果清单，包含任务关联、来源项目、状态、实际提示词摘要、可收取条目和清单摘要。completed 必须有回答，failed 允许只有提示词及执行引用，unknown 返回错误。结果来自已有终态记录，终态冲突继续由 finish_run 拒绝。collect 按这份清单筛选条目，并随回执保存 manifestHash。该版本只声明文本副本与执行引用，文件产物及远端代码交付另行验收。
+
+## MVP 交接接口与状态约定
+
+handoff-export 要求 completed 尝试有 intent、来源相符且摘要完整的 collect 回执，以及显式目的归属。它沿用上游 planVersion，以 next-step 声明下游稳定步骤。required-entry 独立声明下游所需的 answer 或 prompt 文本，缺少已收取副本时仍可导出，接收评估必须返回具体缺项。只携带收取回执中已选择的文本副本。原机执行引用仅保留在原收取记录。原始用户要求及未选择上下文按原记录查询。
+
+源码依赖使用项目内相对 file 路径和完整 commit ID，记录目标 refs/heads/ 分支、提交中文件的 SHA-256 及 Git blob ID。Git 根目录必须恰为工作目录，提交内的 .superai-project-id 必须等于项目 ID。当前工作区、目标分支必须包含该提交，必需文件的提交内容及实际字节必须一致，目录干净。普通文件以字节一致为准，跨机检出时应保留 LF，自动 CRLF 转换会报告文件内容变化。路径禁止绝对位置、反斜线、冒号、空段、点段及目录越界，符号链接和子模块条目暂不支持。
+
+导出记录 delivery.source 为 local-git，externalStatus 为 unknown，保留来源尝试、结果清单摘要、执行关联和观测时间。外部评审与合入状态需要后续交付适配器补齐。JSON 复用收取的加锁、原子发布和幂等重试规则。目标文件应位于源码目录之外。
+
+handoff-assess 仅读包及接收目录，不打开来源数据库或联系模型。校验包及各文本摘要，独立核对 requiredEntries，并要求当前 plan-version、step-id 匹配交接。Git 核对同时检查目标分支与 HEAD 中的项目身份、祖先关系和必需文件，返回现场 HEAD、分支提交、文件摘要、缺项及观测时间。ready 只代表该次观察的本地依赖满足。ready 返回 assessmentHash，覆盖交接摘要、工作区和现场证据。handoff-run 要求显式传入该摘要，先复核，再在派单预留事务内复查。检查失败时不创建尝试。接收项目需已登记相同目录和归属，资料库须位于检出目录之外。实际派单附上交接选取的文本，原始任务和交接摘要随意图保存。当前使用同步只读 Codex，复核覆盖到预留时点，外部进程随后修改文件仍可能改变执行现场。

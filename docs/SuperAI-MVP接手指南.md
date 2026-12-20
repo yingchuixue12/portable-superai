@@ -124,3 +124,23 @@ python3 superai.py inspect --attempt task-003
 ```
 
 inspect 的 context_selection.intent 保存这些关联及固定 snapshotId、executionId。省略关联参数时，单步任务以 attempt 为 taskId、single 为 stepId、1 为 planVersion。原始要求默认等于实际任务。重放时保留原关联，修改参数需新 attempt。
+
+## 从独立检出检查交接
+
+先在来源项目收取下游需要的文本。以下示例使用已完成的 A，项目须提交内容为项目 ID 的 `.superai-project-id`。将 `FULL_COMMIT_ID` 替换为实际完整提交值，接收端检出对应分支，并保留必需文件的原始字节。
+
+```sh
+python superai.py --database source.db collect --attempt A --output collected.json --boundary personal --entry answer
+python superai.py --database source.db handoff-export --attempt A --collection collected.json --output handoff.json --boundary personal --commit FULL_COMMIT_ID --target-ref refs/heads/main --next-step B --file values.txt --required-entry answer
+python superai.py handoff-assess --handoff handoff.json --workspace "receiver with spaces" --plan-version 1 --step-id B
+```
+
+交接 JSON 与数据库都放在检出目录外。接收端只需交接 JSON 和对应的 Git 工作区。评估成功退出码为 0，依赖缺失为 1，格式及读取错误为 2。交接中的外部交付状态为 unknown，本地核对结果及未满足依赖可在 JSON 中查看。交接文件携带所选上下文，按项目归属保管。
+
+接收端登记同一项目 ID、归属和检出目录后，可以把评估返回的 `assessmentHash` 传给 `handoff-run`。命令重新读取工作区，证据发生变化时会要求重新评估。将以下示例中的 `ASSESSMENT_HASH` 和项目 ID 替换为实际值。
+
+```sh
+python superai.py --database receiver.db project --project demo --workspace "receiver with spaces" --boundary personal
+python superai.py --database receiver.db handoff-run --handoff handoff.json --workspace "receiver with spaces" --plan-version 1 --step-id B --assessment-hash ASSESSMENT_HASH --attempt B --task "核对并继续 A 的结果"
+python superai.py --database receiver.db collect --attempt B --output B.json --boundary personal --entry answer
+```
