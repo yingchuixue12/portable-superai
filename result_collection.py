@@ -90,10 +90,12 @@ def collection_lock(output):
 
 def collect(path, attempt, output, selection, boundary):
     payload = collection_payload(path, attempt, selection, boundary)
-    output = Path(output).expanduser().resolve()
+    output = Path(output).expanduser()
+    output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Resolve the existing parent so Windows uses the same spelling before and after publication.
+    output = output.parent.resolve() / output.name
     if output == Path(path).expanduser().resolve():
         raise UserError('收取目标必须与来源资料库分开')
-    output.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     expected = hashlib.sha256(encode(payload).encode()).hexdigest()
     receipt = {**payload, 'payloadHash': expected, 'collectedAt': now()}
     temporary = output.with_name(output.name + '.' + uuid4().hex + '.tmp')
