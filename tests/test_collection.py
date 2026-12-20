@@ -68,6 +68,36 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(self.request('execution', 'answer'), (0, result))
         self.assertEqual(superai.inspect(self.store, 'original'), self.record)
 
+    def test_collection_publishes_without_filesystem_hard_link_support(self):
+        with patch.object(result_collection.os, 'link', side_effect=OSError('hard links unsupported')) as link:
+            status, result = self.request('answer')
+            self.assertEqual(status, 0)
+            self.assertEqual(self.request('answer'), (0, result))
+            link.assert_not_called()
+        self.assertTrue(self.output.with_name(self.output.name + '.lock').is_file())
+
+    def test_collector_can_resume_after_own_lock_holder_is_terminated(self):
+        self.output.parent.mkdir()
+        script = (
+            "import sys\nfrom pathlib import Path\n"
+            "from result_collection import collection_lock\n"
+            "with collection_lock(Path(sys.argv[1])):\n"
+            "    print('LOCKED', flush=True)\n"
+            "    sys.stdin.read()\n"
+        )
+        holder = subprocess.Popen([sys.executable, '-c', script, str(self.output)],
+                                  cwd=Path(superai.__file__).parent, stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8')
+        try:
+            self.assertEqual(holder.stdout.readline().strip(), 'LOCKED')
+            holder.terminate()
+            holder.communicate(timeout=10)
+            self.assertEqual(self.request('answer')[0], 0)
+        finally:
+            if holder.poll() is None:
+                holder.terminate()
+                holder.communicate(timeout=10)
+
     def test_result_manifest_is_stable_and_collect_links_the_same_version(self):
         status, manifest = self.cli('result', '--attempt', 'original')
         self.assertEqual(status, 0)
@@ -129,7 +159,7 @@ class CollectionTests(unittest.TestCase):
     def test_prepublish_failure_leaves_old_receipt_and_source_intact_then_retry_succeeds(self):
         previous = self.root / 'previous.json'
         previous.write_text('previous complete collection', encoding='utf-8')
-        with patch.object(result_collection.os, 'link', side_effect=OSError('synthetic disk full')):
+        with patch.object(result_collection.os, 'replace', side_effect=OSError('synthetic disk full')):
             status, result = self.request('answer')
         self.assertEqual(status, 2)
         self.assertIn('disk full', result['error'])
