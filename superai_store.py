@@ -63,7 +63,7 @@ def database(path, allow_archive=False):
             if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
                 raise UserError("该文件已包含其他数据库，请选择独立资料库")
             db.execute(f"PRAGMA application_id={APPLICATION_ID}")
-            db.execute("PRAGMA user_version=5")
+            db.execute("PRAGMA user_version=6")
             statements = [
                 "CREATE TABLE projects (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, boundary TEXT NOT NULL, "
                 "mode TEXT NOT NULL DEFAULT 'active')",
@@ -78,7 +78,7 @@ def database(path, allow_archive=False):
                 "context_selection TEXT, execution TEXT)",
                 "CREATE TABLE revocations (message_id INTEGER PRIMARY KEY REFERENCES messages(id), "
                 "reason TEXT NOT NULL, observed_at TEXT NOT NULL)",
-                "CREATE UNIQUE INDEX active_project ON runs(project) WHERE state='unknown'",
+                "CREATE INDEX active_workspace ON runs(workspace) WHERE state='unknown'",
             ]
             for statement in statements:
                 db.execute(statement)
@@ -86,7 +86,7 @@ def database(path, allow_archive=False):
             raise UserError("资料库类型或版本不支持，请保留原文件；历史备份只允许查询")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if application_id == ARCHIVE_ID and allow_archive:
-            if version not in (3, 4, 5):
+            if version not in (3, 4, 5, 6):
                 raise UserError("历史备份版本不支持")
             yield db
             db.commit()
@@ -107,7 +107,14 @@ def database(path, allow_archive=False):
         if version == 4:
             db.execute("ALTER TABLE projects ADD COLUMN mode TEXT NOT NULL DEFAULT 'active'")
             db.execute("PRAGMA user_version=5")
-        elif version != 5:
+            version = 5
+        if version == 5:
+            db.execute("DROP INDEX IF EXISTS active_project")
+            run_columns = {row[1] for row in db.execute("PRAGMA table_info(runs)")}
+            if "workspace" in run_columns:
+                db.execute("CREATE INDEX IF NOT EXISTS active_workspace ON runs(workspace) WHERE state='unknown'")
+            db.execute("PRAGMA user_version=6")
+        elif version != 6:
             raise UserError("资料库类型或版本不支持，请保留原文件")
         yield db
         db.commit()

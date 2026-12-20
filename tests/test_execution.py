@@ -39,6 +39,80 @@ class ExecutionTests(unittest.TestCase):
             self.assertTrue(superai.prepare_run(self.store, "demo", attempt, "Read synthetic input"))
         return superai.inspect(self.store, attempt)
 
+    def test_cli_task_intent_and_execution_identity_survive_replay_and_collection(self):
+        def external(command, **kwargs):
+            Path(command[command.index("-o") + 1]).write_text("INTENT_OK", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 0)
+
+        arguments = ("run", "--project", "demo", "--attempt", "intent-attempt", "--task", "Actual task",
+                     "--task-id", "goal", "--step-id", "step-a", "--plan-version", "revision-2",
+                     "--request", "User original request")
+        with patch.object(superai.shutil, "which", return_value="codex"), \
+                patch.object(superai.subprocess, "run", side_effect=external):
+            status, record = self.cli(*arguments)
+        self.assertEqual(status, 0)
+        intent = record["context_selection"]["intent"]
+        self.assertEqual(intent["taskId"], "goal")
+        self.assertEqual(intent["stepId"], "step-a")
+        self.assertEqual(intent["planVersion"], "revision-2")
+        self.assertEqual(intent["originalRequest"], "User original request")
+        self.assertEqual(intent["originalRequestRef"], "run:intent-attempt:user")
+        self.assertTrue(intent["snapshotId"].startswith("snapshot-"))
+        self.assertEqual(record["execution"]["executionId"], intent["executionId"])
+        receipt_file = Path(record["output_dir"]) / "completion.json"
+        self.assertEqual(json.loads(receipt_file.read_text())["executionId"], intent["executionId"])
+        messages = superai.history(self.store, "demo")["messages"]
+        self.assertEqual(messages[0]["text"], "User original request")
+        self.assertEqual(record["task"], "Actual task")
+        with patch.object(superai.subprocess, "run") as executor:
+            self.assertEqual(self.cli(*arguments), (0, record))
+            self.assertEqual(self.cli("run", "--project", "demo", "--attempt", "intent-attempt",
+                                      "--task", "Actual task"), (0, record))
+            changed = list(arguments)
+            changed[changed.index("revision-2")] = "revision-3"
+            self.assertEqual(self.cli(*changed)[0], 2)
+            executor.assert_not_called()
+        collected = self.root / "intent collection.json"
+        status, result = self.cli("collect", "--attempt", "intent-attempt", "--entry", "answer",
+                                  "--boundary", "personal", "--output", str(collected))
+        self.assertEqual(status, 0)
+        self.assertEqual(result["receipt"]["intent"], intent)
+        backup = self.root / "intent history.db"
+        superai.backup_history(self.store, backup)
+        self.assertEqual(superai.inspect(backup, "intent-attempt"), record)
+
+    def test_execution_identity_is_reserved_before_launch_and_wrong_identity_is_rejected(self):
+        record = self.reserve()
+        execution_id = record["context_selection"]["intent"]["executionId"]
+        self.assertTrue(execution_id.startswith("execution-"))
+        self.assertIsNone(record["execution"])
+        self.assertEqual(superai.inspect(self.store, "A")["context_selection"]["intent"]["executionId"], execution_id)
+        answer = "Result for another execution"
+        with self.assertRaisesRegex(superai.UserError, "执行标识"):
+            superai.finish_run(self.store, "A", {
+                "attempt": "A", "executionId": "execution-wrong", "promptHash": record["prompt_hash"],
+                "state": "completed", "answer": answer,
+                "answerHash": hashlib.sha256(answer.encode()).hexdigest(), "diagnostic": "synthetic mismatch",
+            })
+        self.assertEqual(superai.inspect(self.store, "A")["state"], "unknown")
+
+    def test_legacy_attempt_without_intent_replays_without_inventing_associations(self):
+        record = self.reserve()
+        selection = dict(record["context_selection"])
+        selection.pop("intent")
+        with superai.database(self.store) as db:
+            db.execute("UPDATE runs SET context_selection=? WHERE id='A'", (json.dumps(selection),))
+        with patch.object(superai.subprocess, "run") as executor:
+            status, replay = self.cli("run", "--project", "demo", "--attempt", "A",
+                                      "--task", "Read synthetic input")
+            self.assertEqual(status, 1)
+            self.assertNotIn("intent", replay["context_selection"])
+            status, error = self.cli("run", "--project", "demo", "--attempt", "A",
+                                     "--task", "Read synthetic input", "--task-id", "new-association")
+            self.assertEqual(status, 2)
+            self.assertIn("已绑定", error["error"])
+            executor.assert_not_called()
+
     def test_completion_receipt_recovers_database_failure_without_rerunning(self):
         self.reserve()
 
@@ -116,7 +190,7 @@ class ExecutionTests(unittest.TestCase):
         self.assertFalse(missing.exists())
         self.assertIsNone(result["codex"]["executable"])
         self.assertEqual(result["codex"]["modelConnection"], "not-checked")
-        self.assertEqual(result["zcode"]["adapter"], "not-integrated")
+        self.assertEqual(result["zcode"]["adapter"], "dependencies-missing")
 
     def test_chat_uses_same_project_history_and_reports_task_reference(self):
         with patch("builtins.input", side_effect=["Read synthetic input", "/history", "/quit"]),                 patch.object(superai, "run", return_value={"state": "completed", "answer": "CHAT_OK"}) as runner:
@@ -154,6 +228,44 @@ class ExecutionTests(unittest.TestCase):
             superai.backup_history(self.root / "missing.db", self.root / "missing-backup.db")
         self.assertFalse((self.root / "missing.db").exists())
 
+    def test_backup_sync_failure_cleans_partial_target_and_allows_retry(self):
+        superai.note(self.store, "demo", "retained", "Synthetic original memory")
+        previous = self.root / "previous.db"
+        superai.backup_history(self.store, previous)
+        previous_bytes = previous.read_bytes()
+        original_history = superai.history(self.store, "demo")
+        target = self.root / "new backup.db"
+        for failure in ("file-sync", "directory-sync"):
+            with self.subTest(failure=failure):
+                attribute = "fsync" if failure == "file-sync" else "sync_directory"
+                owner = superai.os if failure == "file-sync" else superai
+                with patch.object(owner, attribute, side_effect=OSError("synthetic backup sync failure")):
+                    status, result = self.cli("backup", "--output", str(target))
+                self.assertEqual(status, 2)
+                self.assertIn("sync failure", result["error"])
+                self.assertFalse(target.exists())
+                self.assertEqual(previous.read_bytes(), previous_bytes)
+                self.assertEqual(superai.history(self.store, "demo"), original_history)
+        status, receipt = self.cli("backup", "--output", str(target))
+        self.assertEqual(status, 0)
+        self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), receipt["sha256"])
+        self.assertEqual(superai.history(target, "demo"), original_history)
+
+    def test_corrupt_history_backup_cannot_change_existing_receiver(self):
+        superai.note(self.store, "demo", "source", "Source memory")
+        archive = self.root / "damaged.db"
+        superai.backup_history(self.store, archive)
+        content = archive.read_bytes()
+        archive.write_bytes(content[:100])
+        receiver = self.root / "receiver.db"
+        superai.register(receiver, "demo", self.workspace, "personal")
+        superai.note(receiver, "demo", "local", "Existing receiver memory")
+        before = receiver.read_bytes()
+        with self.assertRaises(superai.sqlite3.DatabaseError):
+            superai.receive_history(receiver, archive, "demo", self.workspace)
+        self.assertEqual(receiver.read_bytes(), before)
+        self.assertEqual(superai.history(receiver, "demo")["messages"][0]["text"], "Existing receiver memory")
+
     def test_relocation_preserves_history_and_requires_no_unknown_execution(self):
         destination = self.root / "relocated"
         destination.mkdir()
@@ -173,10 +285,13 @@ class ExecutionTests(unittest.TestCase):
         codex = bin_dir / "codex"
         codex.write_text(f"#!{sys.executable}\n"
                          "import pathlib, sys, time\n"
-                         "sys.stdin.read()\n"
-                         f"with open({str(counter)!r}, 'a') as f: f.write('call\\n')\n"
-                         "time.sleep(0.4)\n"
-                         "pathlib.Path(sys.argv[sys.argv.index('-o')+1]).write_text('RACE_OK')\n",
+                         "if '--version' in sys.argv:\n"
+                         "    print('codex-cli race-test')\n"
+                         "else:\n"
+                         "    sys.stdin.read()\n"
+                         f"    with open({str(counter)!r}, 'a') as f: f.write('call\\n')\n"
+                         "    time.sleep(0.4)\n"
+                         "    pathlib.Path(sys.argv[sys.argv.index('-o')+1]).write_text('RACE_OK')\n",
                          encoding="utf-8")
         codex.chmod(0o700)
         environment = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}
@@ -199,6 +314,59 @@ class ExecutionTests(unittest.TestCase):
         messages = superai.history(self.store, "demo")["messages"]
         self.assertEqual(len(messages), 2)
 
+    @unittest.skipUnless(sys.platform == "linux", "Ubuntu process reservation integration")
+    def test_different_attempts_racing_for_shared_workspace_reserve_only_one(self):
+        bin_dir = self.root / "conflict-bin"
+        bin_dir.mkdir()
+        codex = bin_dir / "codex"
+        counter = self.root / "conflict-calls.txt"
+        release = self.root / "release-worker"
+        codex.write_text(
+            f"#!{sys.executable}\n"
+            "import pathlib, sys, time\n"
+            "if '--version' in sys.argv:\n"
+            "    print('codex-cli conflict-test')\n"
+            "else:\n"
+            "    sys.stdin.read()\n"
+            f"    with open({str(counter)!r}, 'a') as stream: stream.write('call\\n')\n"
+            "    deadline = time.monotonic() + 10\n"
+            f"    while not pathlib.Path({str(release)!r}).exists() and time.monotonic() < deadline:\n"
+            "        time.sleep(0.02)\n"
+            "    pathlib.Path(sys.argv[sys.argv.index('-o') + 1]).write_text('CONFLICT_OK')\n",
+            encoding="utf-8")
+        codex.chmod(0o700)
+        environment = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}
+        base = [sys.executable, str(Path(superai.__file__)), "--database", str(self.store), "run",
+                "--project", "demo", "--task", "Read synthetic input", "--background"]
+        callers = []
+        try:
+            callers = [subprocess.Popen([*base, "--attempt", attempt], stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, text=True, env=environment)
+                       for attempt in ("race-first", "race-second")]
+            responses = []
+            for caller in callers:
+                stdout, stderr = caller.communicate(timeout=15)
+                self.assertFalse(stderr, stderr)
+                responses.append((caller.returncode, json.loads(stdout)))
+            self.assertCountEqual([status for status, result in responses], [0, 2])
+            accepted = next(result for status, result in responses if status == 0)
+            rejected = next(result for status, result in responses if status == 2)
+            self.assertIn(accepted["id"], rejected["error"])
+        finally:
+            release.touch()
+            for caller in callers:
+                if caller.poll() is None:
+                    caller.communicate(timeout=15)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            record = superai.reconcile(self.store, accepted["id"])
+            if record["state"] != "unknown":
+                break
+            time.sleep(0.05)
+        self.assertEqual(record["state"], "completed", record)
+        self.assertEqual(counter.read_text(), "call\n")
+        self.assertEqual(len(superai.history(self.store, "demo")["runs"]), 1)
+
     @unittest.skipUnless(sys.platform == "linux", "Ubuntu background integration")
     def test_detached_worker_survives_cli_exit_and_replay_uses_original(self):
         bin_dir = self.root / "bin"
@@ -206,11 +374,14 @@ class ExecutionTests(unittest.TestCase):
         codex = bin_dir / "codex"
         codex.write_text(f'''#!{sys.executable}
 import json, pathlib, sys, time
-prompt = sys.stdin.read()
-assert 'Read synthetic input' in prompt
-time.sleep(0.15)
-args = sys.argv
-pathlib.Path(args[args.index('-o') + 1]).write_text('DETACHED_OK', encoding='utf-8')
+if '--version' in sys.argv:
+    print('codex-cli detached-test')
+else:
+    prompt = sys.stdin.read()
+    assert 'Read synthetic input' in prompt
+    time.sleep(0.15)
+    args = sys.argv
+    pathlib.Path(args[args.index('-o') + 1]).write_text('DETACHED_OK', encoding='utf-8')
 ''', encoding="utf-8")
         codex.chmod(0o700)
         environment = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ.get("PATH", "")}

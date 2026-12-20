@@ -1,4 +1,4 @@
-"""Read-only Codex execution and recovery from durable completion receipts."""
+"""Agent execution and recovery from durable completion receipts."""
 
 import hashlib
 import json
@@ -21,6 +21,9 @@ def finish_run(path, attempt, receipt):
         row = db.execute("SELECT * FROM runs WHERE id=?", (attempt,)).fetchone()
         if not row or receipt.get("attempt") != attempt or receipt.get("promptHash") != row["prompt_hash"]:
             raise UserError("完成回执与原尝试不匹配")
+        expected_execution = json.loads(row["context_selection"] or "{}").get("intent", {}).get("executionId")
+        if receipt.get("executionId") is not None and receipt["executionId"] != expected_execution:
+            raise UserError("完成回执与原执行标识不匹配")
         if receipt.get("state") not in ("completed", "failed", "unknown"):
             raise UserError("完成回执状态无效")
         answer = receipt.get("answer")
@@ -45,6 +48,17 @@ def finish_run(path, attempt, receipt):
             db.execute("INSERT OR IGNORE INTO messages(project,role,text,source,observed_at) VALUES(?,?,?,?,?)",
                        (row["project"], "assistant", answer, f"run:{attempt}:assistant", now()))
 
+
+
+def codex_native_ref(events_file):
+    for line in events_file.read_text(encoding="utf-8").splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "thread.started" and isinstance(event.get("thread_id"), str):
+            return {"threadId": event["thread_id"]}
+    return None
 
 
 def execute_run(path, attempt):
@@ -84,8 +98,21 @@ def execute_run(path, attempt):
         if (output_dir / "execution.json").exists():
             # A prior worker may have started Codex before losing its durable completion.
             return record
-        codex = (record.get("context_selection") or {}).get("codexPath") or shutil.which("codex")
-        execution = {"workerPid": os.getpid(), "startedAt": now(), "codex": codex,
+        selection = record.get("context_selection") or {}
+        agent = selection.get("agent", "codex")
+        executable = selection.get("executable") or selection.get("codexPath") or shutil.which("codex")
+        adapter_version = selection.get("adapterVersion")
+        if agent == "codex" and executable and Path(executable).is_file():
+            try:
+                version_result = subprocess.run([executable, "--version"], capture_output=True, text=True,
+                                                encoding="utf-8", timeout=10)
+                if version_result.returncode == 0 and version_result.stdout.strip():
+                    adapter_version = version_result.stdout.strip().splitlines()[0]
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        execution = {"executionId": selection.get("intent", {}).get("executionId"), "workerPid": os.getpid(), "startedAt": now(), "agent": agent,
+                     "adapterId": selection.get("adapterId", "codex-cli"),
+                     "executable": executable, "adapterVersion": adapter_version,
                      "platform": sys.platform}
         atomic_json(output_dir / "execution.json", execution)
         with database(path) as db:
@@ -94,20 +121,38 @@ def execute_run(path, attempt):
         answer = None
         diagnostic = "执行启动状态待核对"
         try:
-            if not codex:
-                raise FileNotFoundError("Codex CLI unavailable")
-            answer_file = output_dir / "answer.txt"
-            command = [codex, "exec", "--disable", "hooks", "--disable", "plugins", "-c", "mcp_servers={}",
-                       "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only", "-o", str(answer_file), "-"]
-            with (output_dir / "execution.log").open("x", encoding="utf-8") as log:
-                response = subprocess.run(command, cwd=record["workspace"], input=record["prompt"],
-                                          encoding="utf-8", stdout=log, stderr=log, timeout=120)
-            answer = answer_file.read_text(encoding="utf-8").strip() if answer_file.is_file() else ""
-            state = "completed" if response.returncode == 0 and answer else "failed"
-            diagnostic = f"Codex exit={response.returncode}, answerPresent={bool(answer)}"
+            if agent == "zcode":
+                from zcode_executor import execute_zcode
+                state, answer, diagnostic, adapter_details = execute_zcode(record, output_dir)
+                execution.update(adapter_details)
+                atomic_json(output_dir / "execution.json", execution)
+                with database(path) as db:
+                    db.execute("UPDATE runs SET execution=?,updated_at=? WHERE id=?",
+                               (encode(execution), now(), attempt))
+            else:
+                if not executable:
+                    raise FileNotFoundError("Codex CLI unavailable")
+                answer_file = output_dir / "answer.txt"
+                command = [executable, "exec", "--json", "--disable", "hooks", "--disable", "plugins", "-c", "mcp_servers={}",
+                           "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only", "-o", str(answer_file), "-"]
+                events_file = output_dir / "codex-events.jsonl"
+                with events_file.open("x", encoding="utf-8") as events, \
+                        (output_dir / "execution.log").open("x", encoding="utf-8") as log:
+                    response = subprocess.run(command, cwd=record["workspace"], input=record["prompt"],
+                                              encoding="utf-8", stdout=events, stderr=log, timeout=120)
+                answer = answer_file.read_text(encoding="utf-8").strip() if answer_file.is_file() else ""
+                state = "completed" if response.returncode == 0 and answer else "failed"
+                diagnostic = f"Codex exit={response.returncode}, answerPresent={bool(answer)}"
+                native_ref = codex_native_ref(events_file)
+                if native_ref:
+                    execution["nativeRef"] = native_ref
+                atomic_json(output_dir / "execution.json", execution)
+                with database(path) as db:
+                    db.execute("UPDATE runs SET execution=?,updated_at=? WHERE id=?",
+                               (encode(execution), now(), attempt))
         except (subprocess.TimeoutExpired, OSError, KeyboardInterrupt) as error:
             diagnostic = f"执行未确认完成，保留 unknown 及日志。{type(error).__name__}"
-        receipt = {"attempt": attempt, "promptHash": record["prompt_hash"], "state": state,
+        receipt = {"executionId": execution.get("executionId"), "attempt": attempt, "promptHash": record["prompt_hash"], "state": state,
                    "answer": answer, "answerHash": hashlib.sha256((answer or "").encode()).hexdigest(),
                    "diagnostic": diagnostic, "finishedAt": now()}
         atomic_json(completion, receipt)

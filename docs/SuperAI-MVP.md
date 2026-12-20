@@ -2,7 +2,7 @@
 
 ## 这一轮要验证的事
 
-在 Ubuntu 通过同一个入口登记项目、导入一段指定 Codex 会话、回读历史、带历史给 Codex 派只读任务，并保存任务与结果。第二次任务可以使用第一次的结果。大台账保存产品范围，本轮按这里的最小闭环实施。
+在 Ubuntu 通过同一个入口登记项目、导入一段指定 Codex 会话、回读历史、显式选择 Codex 或 ZCode 派单，并保存任务、结果与原生会话引用。两个独立工作目录可以同时运行，后续任务可使用两边的结果。大台账保存产品范围，本轮按这里的最小闭环实施。
 
 ## 入口与数据
 
@@ -15,11 +15,14 @@
 | projects | 无 | 列出项目目录、归属、消息及运行数量 |
 | codex-sessions | codex-home，可选 cwd-contains | 按元数据盘点活动、归档及分段来源，返回会话、文件和读取失败清单 |
 | import-codex | project，file 或 session，可重复指定 | 按文件或会话标识选择导入。同会话重复导入去重，格式错误回滚该会话，批量操作逐会话记录结果并可重试 |
-| history | project，可选 contains | 返回导入原文、来源与经 SuperAI 发出的任务和结果 |
-| run | project、attempt、task，可选 background、context-limit、context-id | 冻结历史和实际提示词，持久预留后调用本机 Codex，只读执行，保存结果；相同 attempt/task 重放返回原记录 |
+| history | project，可选 contains | 返回导入原文、来源与经 SuperAI 发出的任务和结果；每条运行包含 Agent、工作目录、状态、回答、版本与原生引用 |
+| run | project、attempt、task，可选 agent、workspace、zcode-home、background、context-limit、context-id、task-id、step-id、plan-version、request | 冻结历史和实际提示词，持久预留后调用选定 CLI；相同 attempt/task 重放返回原记录 |
+| dispatch | project、Codex 与 ZCode 各自的 attempt、task、独立 workspace，可选 zcode-home | 单个请求在一个 SQLite 事务中预留两条任务，检查目录隔离后并行执行；配置或预留失败时两条一起回滚，返回两个结果 |
+| result | attempt | 查询终态结果版本、任务关联、可收取条目和稳定清单摘要 |
+| collect | attempt、output、boundary、entry（可重复） | 按明确选择发布回答/提示词副本及执行引用，原子保存完整 JSON 回执，原请求幂等重试 |
 | inspect | attempt | 回读实际任务、所用上下文、提示词摘要、执行状态、结果和本机日志位置 |
 | reconcile | attempt，可选 resume-unstarted | 从已发布完成回执恢复尚未提交的结果。显式 resume-unstarted 只允许从未记录启动的预留任务按原快照继续 |
-| chat | project | 交互输入任务，使用同一 run 用例保存上下文和结果 |
+| chat | project | 交互输入任务，使用同一 run 用例保存上下文和结果；输入 `/dispatch` 可逐项填写两边任务，或发送明确的“让 Codex 做……，让 ZCode 做……”请求，再填写独立工作目录 |
 | backup | output | 创建带校验值的历史备份，支持查询，禁止在备份上派单及覆盖旧备份 |
 | receive-history | source、project、workspace | 从历史备份接回指定项目的原文及结果到新目录，幂等保存，原执行记录留在备份可查，未知执行需先在原机核对 |
 | note | project、id、text | 显式添加项目笔记，同 ID 同内容重放幂等，改变内容需新 ID |
@@ -33,15 +36,17 @@ Codex 导入支持明确指定的 JSONL 和 JSONL.ZST 会话文件，包括 even
 
 ## 执行与重试
 
-每次执行有稳定 attemptId，状态为 unknown、completed 或 failed。unknown 在启动前写入，覆盖启动确认丢失及进程意外中断。相同 ID、相同任务返回原记录，改变任务返回冲突。一个项目有未知执行时阻止新执行。同一资料库的重叠工作目录也拦截，其他独立目录可以继续。此互斥范围为当前资料库，跨资料库及外部原生客户端的执行另需核对。
+每次执行有稳定 attemptId，状态为 unknown、completed 或 failed。unknown 在启动前写入，覆盖启动确认丢失及进程意外中断。相同 ID、相同任务和 Agent 返回原记录，改变任务或 Agent 返回冲突。同一资料库的重叠工作目录会互相阻止，独立目录可以同时运行，包括同一项目下不同 Agent 的目录。并行任务的上下文快照排除尚未完成任务的用户要求，已完成要求和回答会进入后续任务。此互斥范围为当前资料库，跨资料库及外部原生客户端的执行另需核对。
 
-实际任务文本、历史条目 ID、提示词及摘要与运行记录一起保存。Codex 采用 ephemeral、read-only，关闭 hooks、plugins 及 MCP，输出与诊断写到资料库旁的专属运行目录。正常退出并取得回答后，在同一事务中保存结果及对应助手消息。超时、启动无法核实或主进程中断时保留 unknown、原运行目录和诊断，按原 ID 查询。
+实际任务文本、历史条目 ID、提示词及摘要与运行记录一起保存。Codex 使用 ephemeral、read-only，关闭 hooks、plugins 及 MCP，开启 JSONL 事件输出并记录线程引用。ZCode 仅在 Ubuntu 通过 bubblewrap 执行，使用独立 HOME 和数据目录，将工作目录只读挂载，屏蔽用户 HOME、可移动介质及系统私钥目录。它运行在 plan 模式并禁用所有模型工具，因此当前 ZCode 仅能回答已随提示发送的上下文，不能读写项目文件。两个适配器的标准输出、标准错误和诊断写到资料库旁的专属运行目录。正常退出并取得回答后，在同一事务中保存结果及对应助手消息。超时、启动无法核实或主进程中断时保留 unknown、原运行目录和诊断，按原 ID 查询。
 
 Ubuntu 可用 background 通过独立进程运行，任务快照已在启动前保存。worker 使用系统文件锁避免同一尝试重复启动，先发布带提示词和回答摘要的完成回执，再提交结果。原进程意外退出且缺少完成回执时保留 unknown，程序不会凭 PID 消失重新执行。后台运行要求主机保持唤醒，注销、休眠和重启恢复尚待验证。
 
+`dispatch` 在同一资料库事务中冻结并预留 Codex 与 ZCode 的两条请求，再并行执行。两条任务各自指定现有工作目录，目录不得相同或互相嵌套；两者都完成配置检查后才提交预留。某一条 attempt 已存在时，必须两条都对应同一次重放，否则整批回滚。命令等待两边结束后统一返回结果，随后可用 `history` 重读。chat 中可输入 `/dispatch` 逐项填写两边任务，也可直接发送“让 Codex 做……，让 ZCode 做……”这种明确指派。两种方式都会继续询问两个独立工作目录。当前只识别这种明确语法，不会把未标明 Agent 的普通请求自动拆分或分配。
+
 备份通过 SQLite 一致性快照创建，携带项目、原文、任务及已保存回答，原生日志及项目文件仍引用原位置。receive-history 选择一个已无未知执行的项目，在指定本机目录建立上下文，原始运行记录留在历史备份可查。已有条目按来源去重，新增撤回记录可以增量接收。接回后需给新任务使用新 attempt，历史中的尝试 ID 保留其来源含义。备份使用独立数据库类型，只能从 history、inspect、projects 查询。
 
-旧的 v1 API 是产品设计参考，本轮 CLI 采用这里明确的最小接口。后续在真实场景支持下迁移，接口演进及旧记录兼容需另有测试。Windows 真实模型执行、ZCode、按项目自动分类的全库迁移、原生取消、无完成证据的任务自动恢复及长期经验规则仍在后续范围。
+旧的 v1 API 是产品设计参考，本轮 CLI 采用这里明确的最小接口。后续在真实场景支持下迁移，接口演进及旧记录兼容需另有测试。Windows 实际执行、真实 ZCode 账号调用、ZCode 安全文件访问、按项目自动分类的全库迁移、原生取消、无完成证据的任务自动恢复及长期经验规则仍在后续范围。
 
 ## 通过条件
 
@@ -81,10 +86,53 @@ Ubuntu 26.04、Python 3.14.4、Codex CLI 0.177.3 上完成真实模型闭环。�
 
 笔记和按条目撤回支持原文、旧快照保留及未来选取过滤，撤回记录可以随备份接收。这里的撤回针对明确条目，其他原文中引用过的同一内容仍可能存在，长期规则的语义冲突及派生经验维护仍属于后续产品验收。
 
+## Ubuntu 双 Agent 合成验收
+
+2026-12-19 通过同一个 `dispatch` 请求在同一资料库原子预留并并行派出两条合成任务。Codex 使用隔离假 CLI，ZCode 使用本机 0.18.4 CLI 和仅绑定回环地址的模拟 provider。没有调用真实模型账号，也没有导入真实项目数据。
+
+- 两条任务使用不同工作目录，分别得到 `SYNTHETIC_CODEX_OK` 和 `SYNTHETIC_ZCODE_OK`，均为 completed。
+- Codex 记录 CLI 版本和 `threadId`，ZCode 记录 CLI 版本、`sessionId` 与 `traceId`。
+- SuperAI history 同处显示三条请求及回答。第三条 ZCode 任务收到前两条回答并返回 `SYNTHETIC_CONTEXT_OK`。
+- ZCode provider 收到的两次请求均没有工具。两个合成工作目录文件摘要前后相同。
+
+本次验收覆盖单次双 Agent 派单、原子预留、并行隔离、原生引用、上下文写回与续用。Codex 使用合成 CLI 边界，ZCode 使用本地模拟 provider。chat 的明确双 Agent 句式已做入口测试。真实账号、一般请求自动拆分和代码文件操作尚未验收。
+
+另以 Codex CLI 0.177.3 通过 MVP 的 JSONL 执行路径完成一次独立合成目录只读任务，回答 `CODEX_LIVE_OK`。完成记录保存 `threadId` 和版本，新进程的 history 能读回结果，`TARGET.txt` 内容未改变。该次调用使用 CLI 临时会话模式，没有导入或修改 Codex 对话历史。
+
 ## 当前代码边界
 
-superai.py 保存应用用例及 CLI，superai_store.py 负责 SQLite、迁移及原子文件发布，codex_executor.py 负责执行和完成回执，codex_history.py 负责来源读取与盘点。拆分来自 worker、CLI 及来源盘点的实际复用，当前只有一个业务资料库。
+superai.py 保存应用用例及 CLI，superai_store.py 负责 SQLite、迁移及原子文件发布，codex_executor.py 管理共用执行回执并调用 Codex，zcode_executor.py 管理隔离式 ZCode 调用，codex_history.py 负责来源读取与盘点。当前仍使用一个按归属分库的资料库，不同归属应指定独立路径。
 
 reconcile 默认只对账。显式 resume-unstarted 会尝试按原快照启动尚无 execution.json 的预留任务，操作系统文件锁保证旧 worker 即使随后到达，也只能执行一次。已记录过启动且缺少完成证据时继续保留 unknown。
 
 本轮本机全量历史接管已完成。可见对话原文及源文件位置分库保存，完整清单和例外在本机私有报告中。产品 CLI 仍要求用户按项目选择会话导入，按来源自动归类的持续批量同步尚未实现。
+
+## 资料库迁移验收约定
+
+A1.2 沿用现有 CLI 和 SQLite 事务接口。打开旧库时，结构升级与当前用例在同一事务中提交。升级中途遇到写入失败或权限拒绝时，CLI 返回错误，旧库的版本号、结构和原文均应完整回滚。排除故障后通过原 CLI 再次打开，升级到当前版本并回读原文。验收使用临时合成旧库，并核对失败前后的结构、版本及原始消息。
+
+迁移故障验收已通过 tests/test_migrations.py。合成 v1 库升级至 v4 后注入盘满异常或 SQLite 权限拒绝，失败后完整结构、版本和消息保持一致。随后使用 history CLI 重试成功升级至 v6，中文原文可读，重复打开、完整性和外键检查通过。盘满场景为异常注入，物理介质实测继续按 A5 执行。
+
+## 上下文快照与撤回验收约定
+
+A1.7 使用 run 的既有持久记录作为快照。inspect 返回冻结提示词、prompt_hash、context_ids 和 context_selection，包含顺序、遗漏及截断范围。撤回只作用于未来选取，已预留和已完成尝试均按原记录回读。重放已有 attempt 沿用原快照，显式选取已撤回条目必须在创建新任务前拒绝。通过正常 CLI 和重新打开数据库核对截断文本与原文区间、实际送给执行器的文本、撤回后的历史证据及备份回读。
+
+## 备份发布与失败约定
+
+A6.4 的 MVP 部分继续沿用 backup、receive-history 和 inspect。备份独占创建目标名称，完成 SQLite 一致性快照、格式标记、完整性检查、文件与目录同步和摘要计算后才返回成功回执。目标已存在时返回错误，写入、校验或同步失败时清理本次目标文件。操作期间目标路径可能存在，使用方应等待成功回执后再携带或接回。接回损坏备份须返回错误且保留目标原记录。已有活动执行继续保留 unknown 和原始执行证据。完整交接记录恢复待 A4 相应数据模型实现后验收。
+
+## 结果收取接口与状态约定
+
+A2.6、A2.7 的 MVP 入口为 `collect --attempt <id> --output <json> --boundary <归属> --entry answer --entry execution`。entry 可重复选择 answer、prompt、execution，其中 answer 与 prompt 收取 UTF-8 文本副本，execution 保存原机 execution.json 的绝对引用。选项必填，输出携带实际选择、项目、归属、attempt、结果版本 1、提示词摘要、每项摘要及副本/引用类型。来源为终态 completed 或 failed，unknown 返回错误。归属参数必须匹配来源项目。
+
+收取先写输出同目录临时文件，fsync 后以独占硬链接发布目标，fsync 父目录后返回回执。单个 JSON 同时包含副本、引用和收取回执，发布之前不会出现半份正式记录。相同来源、选择和目标重复请求返回原回执，同目标改选条目或改来源返回冲突。同步失败保留可校验的完整目标，原请求重试核对并补同步；发布前失败清理临时文件。原机资料库、原始结果和既有收取文件保留。目标文件系统需要支持同目录硬链接，失败时返回错误。收取文本由显式 entry 选择决定，真实介质及跨系统行为在 A5 验收。
+
+## 任务与执行关联接口约定
+
+A2.1 为 run 增加可选 `--task-id`、`--step-id`、`--plan-version`、`--request`。前三项使用稳定字符串标识，request 保存用户原始要求，task 保存实际派单。默认分别为 attempt、single、1 和 task 原文。新任务在同一预留事务中保存 intent，其中含原始要求来源、taskId、stepId、planVersion、snapshotId 和 executionId。快照和执行标识首次生成后固定，同 attempt 指定不同关联信息返回冲突；省略参数重放使用已冻结关联。已有历史记录缺少关联时保留缺失事实，显式补写旧尝试关联被拒绝。
+
+inspect 通过 context_selection.intent 回读原始关联；新任务执行记录和完成回执沿用预留的 executionId，原生会话引用另行保存。收取新任务结果时回执携带 intent，旧任务结果收取格式兼容。该实现复用现有 JSON 快照字段，资料库结构版本保持 v6。
+
+## 结果清单接口约定
+
+A2.5 的 MVP 入口为 `result --attempt <id>`，输出 resultVersion=1 的不可变文本结果清单，包含任务关联、来源项目、状态、实际提示词摘要、可收取条目和清单摘要。completed 必须有回答，failed 允许只有提示词及执行引用，unknown 返回错误。结果来自已有终态记录，终态冲突继续由 finish_run 拒绝。collect 按这份清单筛选条目，并随回执保存 manifestHash。该版本只声明文本副本与执行引用，文件产物及远端代码交付另行验收。
