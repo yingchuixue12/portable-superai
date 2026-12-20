@@ -9,19 +9,20 @@ from uuid import uuid4
 from superai_store import UserError, database, encode, inspect, now, project_record, sync_directory
 
 
-def collection_payload(path, attempt, selection, boundary):
+def result_manifest(path, attempt):
     record = inspect(path, attempt)
     with database(path, allow_archive=True) as db:
         project = project_record(db, record['project'])
-    if project['boundary'] != boundary:
-        raise UserError('收取归属与来源项目不符')
     if record['state'] not in ('completed', 'failed'):
         raise UserError('执行尚未发布终态结果，请核对原尝试')
     if hashlib.sha256(record['prompt'].encode()).hexdigest() != record['prompt_hash']:
         raise UserError('来源提示词摘要不匹配')
-    selected = sorted(set(selection))
-    if not selected or set(selected) - {'answer', 'prompt', 'execution'}:
-        raise UserError('请选择 answer、prompt 或 execution 收取条目')
+    if record['state'] == 'completed' and not record['answer']:
+        raise UserError('完成结果缺少回答')
+    selected = ['prompt', 'execution']
+    if record['answer'] is not None:
+        selected.append('answer')
+    selected.sort()
     entries = []
     for name in selected:
         if name == 'execution':
@@ -36,10 +37,28 @@ def collection_payload(path, attempt, selection, boundary):
             entries.append({'name': name, 'kind': 'copy', 'text': content,
                             'sha256': hashlib.sha256(content.encode()).hexdigest(),
                             'digestScope': 'utf8-content'})
-    return {'format': 'superai-collection-v1', 'project': record['project'], 'boundary': boundary,
-            'sourceDatabase': str(Path(path).expanduser().resolve()), 'attempt': attempt,
+    payload = {'format': 'superai-result-v1', 'project': record['project'], 'boundary': project['boundary'],
+            'attempt': attempt,
             'resultVersion': 1, 'state': record['state'], 'promptHash': record['prompt_hash'],
             'selection': selected, 'entries': entries}
+    intent = (record.get('context_selection') or {}).get('intent')
+    if intent is not None:
+        payload['intent'] = intent
+    payload['manifestHash'] = hashlib.sha256(encode(payload).encode()).hexdigest()
+    return payload
+
+
+def collection_payload(path, attempt, selection, boundary):
+    manifest = result_manifest(path, attempt)
+    if manifest['boundary'] != boundary:
+        raise UserError('收取归属与来源项目不符')
+    selected = sorted(set(selection))
+    entries = {entry['name']: entry for entry in manifest['entries']}
+    if not selected or set(selected) - entries.keys():
+        raise UserError('收取条目不存在于已发布结果，请查询 result')
+    return {**manifest, 'format': 'superai-collection-v1',
+            'sourceDatabase': str(Path(path).expanduser().resolve()), 'selection': selected,
+            'entries': [entries[name] for name in selected]}
 
 
 def collect(path, attempt, output, selection, boundary):
@@ -68,7 +87,11 @@ def collect(path, attempt, output, selection, boundary):
                 raise UserError('收取目标内容无法核对，请保留原件')
             original_payload = {key: value for key, value in existing.items()
                                 if key not in ('payloadHash', 'collectedAt')}
-            if (original_payload != payload or existing.get('payloadHash') != expected
+            compatible_payload = dict(payload)
+            if 'manifestHash' not in original_payload:
+                compatible_payload.pop('manifestHash')
+            original_hash = hashlib.sha256(encode(original_payload).encode()).hexdigest()
+            if (original_payload != compatible_payload or existing.get('payloadHash') != original_hash
                     or not isinstance(existing.get('collectedAt'), str)):
                 raise UserError('收取目标已绑定另一来源、选择或内容')
             receipt = existing

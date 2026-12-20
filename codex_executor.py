@@ -21,6 +21,9 @@ def finish_run(path, attempt, receipt):
         row = db.execute("SELECT * FROM runs WHERE id=?", (attempt,)).fetchone()
         if not row or receipt.get("attempt") != attempt or receipt.get("promptHash") != row["prompt_hash"]:
             raise UserError("完成回执与原尝试不匹配")
+        expected_execution = json.loads(row["context_selection"] or "{}").get("intent", {}).get("executionId")
+        if receipt.get("executionId") is not None and receipt["executionId"] != expected_execution:
+            raise UserError("完成回执与原执行标识不匹配")
         if receipt.get("state") not in ("completed", "failed", "unknown"):
             raise UserError("完成回执状态无效")
         answer = receipt.get("answer")
@@ -107,7 +110,7 @@ def execute_run(path, attempt):
                     adapter_version = version_result.stdout.strip().splitlines()[0]
             except (OSError, subprocess.TimeoutExpired):
                 pass
-        execution = {"workerPid": os.getpid(), "startedAt": now(), "agent": agent,
+        execution = {"executionId": selection.get("intent", {}).get("executionId"), "workerPid": os.getpid(), "startedAt": now(), "agent": agent,
                      "adapterId": selection.get("adapterId", "codex-cli"),
                      "executable": executable, "adapterVersion": adapter_version,
                      "platform": sys.platform}
@@ -149,7 +152,7 @@ def execute_run(path, attempt):
                                (encode(execution), now(), attempt))
         except (subprocess.TimeoutExpired, OSError, KeyboardInterrupt) as error:
             diagnostic = f"执行未确认完成，保留 unknown 及日志。{type(error).__name__}"
-        receipt = {"attempt": attempt, "promptHash": record["prompt_hash"], "state": state,
+        receipt = {"executionId": execution.get("executionId"), "attempt": attempt, "promptHash": record["prompt_hash"], "state": state,
                    "answer": answer, "answerHash": hashlib.sha256((answer or "").encode()).hexdigest(),
                    "diagnostic": diagnostic, "finishedAt": now()}
         atomic_json(completion, receipt)

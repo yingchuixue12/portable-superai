@@ -16,8 +16,9 @@
 | codex-sessions | codex-home，可选 cwd-contains | 按元数据盘点活动、归档及分段来源，返回会话、文件和读取失败清单 |
 | import-codex | project，file 或 session，可重复指定 | 按文件或会话标识选择导入。同会话重复导入去重，格式错误回滚该会话，批量操作逐会话记录结果并可重试 |
 | history | project，可选 contains | 返回导入原文、来源与经 SuperAI 发出的任务和结果；每条运行包含 Agent、工作目录、状态、回答、版本与原生引用 |
-| run | project、attempt、task，可选 agent、workspace、zcode-home、background、context-limit、context-id | 冻结历史和实际提示词，持久预留后调用选定 CLI；相同 attempt/task 重放返回原记录 |
+| run | project、attempt、task，可选 agent、workspace、zcode-home、background、context-limit、context-id、task-id、step-id、plan-version、request | 冻结历史和实际提示词，持久预留后调用选定 CLI；相同 attempt/task 重放返回原记录 |
 | dispatch | project、Codex 与 ZCode 各自的 attempt、task、独立 workspace，可选 zcode-home | 单个请求在一个 SQLite 事务中预留两条任务，检查目录隔离后并行执行；配置或预留失败时两条一起回滚，返回两个结果 |
+| result | attempt | 查询终态结果版本、任务关联、可收取条目和稳定清单摘要 |
 | collect | attempt、output、boundary、entry（可重复） | 按明确选择发布回答/提示词副本及执行引用，原子保存完整 JSON 回执，原请求幂等重试 |
 | inspect | attempt | 回读实际任务、所用上下文、提示词摘要、执行状态、结果和本机日志位置 |
 | reconcile | attempt，可选 resume-unstarted | 从已发布完成回执恢复尚未提交的结果。显式 resume-unstarted 只允许从未记录启动的预留任务按原快照继续 |
@@ -125,3 +126,13 @@ A6.4 的 MVP 部分继续沿用 backup、receive-history 和 inspect。备份独
 A2.6、A2.7 的 MVP 入口为 `collect --attempt <id> --output <json> --boundary <归属> --entry answer --entry execution`。entry 可重复选择 answer、prompt、execution，其中 answer 与 prompt 收取 UTF-8 文本副本，execution 保存原机 execution.json 的绝对引用。选项必填，输出携带实际选择、项目、归属、attempt、结果版本 1、提示词摘要、每项摘要及副本/引用类型。来源为终态 completed 或 failed，unknown 返回错误。归属参数必须匹配来源项目。
 
 收取先写输出同目录临时文件，fsync 后以独占硬链接发布目标，fsync 父目录后返回回执。单个 JSON 同时包含副本、引用和收取回执，发布之前不会出现半份正式记录。相同来源、选择和目标重复请求返回原回执，同目标改选条目或改来源返回冲突。同步失败保留可校验的完整目标，原请求重试核对并补同步；发布前失败清理临时文件。原机资料库、原始结果和既有收取文件保留。目标文件系统需要支持同目录硬链接，失败时返回错误。收取文本由显式 entry 选择决定，真实介质及跨系统行为在 A5 验收。
+
+## 任务与执行关联接口约定
+
+A2.1 为 run 增加可选 `--task-id`、`--step-id`、`--plan-version`、`--request`。前三项使用稳定字符串标识，request 保存用户原始要求，task 保存实际派单。默认分别为 attempt、single、1 和 task 原文。新任务在同一预留事务中保存 intent，其中含原始要求来源、taskId、stepId、planVersion、snapshotId 和 executionId。快照和执行标识首次生成后固定，同 attempt 指定不同关联信息返回冲突；省略参数重放使用已冻结关联。已有历史记录缺少关联时保留缺失事实，显式补写旧尝试关联被拒绝。
+
+inspect 通过 context_selection.intent 回读原始关联；新任务执行记录和完成回执沿用预留的 executionId，原生会话引用另行保存。收取新任务结果时回执携带 intent，旧任务结果收取格式兼容。该实现复用现有 JSON 快照字段，资料库结构版本保持 v6。
+
+## 结果清单接口约定
+
+A2.5 的 MVP 入口为 `result --attempt <id>`，输出 resultVersion=1 的不可变文本结果清单，包含任务关联、来源项目、状态、实际提示词摘要、可收取条目和清单摘要。completed 必须有回答，failed 允许只有提示词及执行引用，unknown 返回错误。结果来自已有终态记录，终态冲突继续由 finish_run 拒绝。collect 按这份清单筛选条目，并随回执保存 manifestHash。该版本只声明文本副本与执行引用，文件产物及远端代码交付另行验收。

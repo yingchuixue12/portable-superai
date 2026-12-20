@@ -68,6 +68,64 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(self.request('execution', 'answer'), (0, result))
         self.assertEqual(superai.inspect(self.store, 'original'), self.record)
 
+    def test_result_manifest_is_stable_and_collect_links_the_same_version(self):
+        status, manifest = self.cli('result', '--attempt', 'original')
+        self.assertEqual(status, 0)
+        self.assertEqual(manifest['format'], 'superai-result-v1')
+        self.assertEqual(manifest['resultVersion'], 1)
+        payload = {key: value for key, value in manifest.items() if key != 'manifestHash'}
+        self.assertEqual(manifest['manifestHash'], hashlib.sha256(superai.encode(payload).encode()).hexdigest())
+        self.assertEqual(self.cli('result', '--attempt', 'original'), (0, manifest))
+        archive = self.root / 'manifest history.db'
+        superai.backup_history(self.store, archive)
+        self.assertEqual(result_collection.result_manifest(archive, 'original'), manifest)
+        status, collected = self.request('answer')
+        self.assertEqual(status, 0)
+        self.assertEqual(collected['receipt']['manifestHash'], manifest['manifestHash'])
+        answer = 'Conflicting second answer'
+        with self.assertRaisesRegex(superai.UserError, '终态'):
+            superai.finish_run(self.store, 'original', {
+                'attempt': 'original', 'promptHash': self.record['prompt_hash'],
+                'state': 'completed', 'answer': answer,
+                'answerHash': hashlib.sha256(answer.encode()).hexdigest(), 'diagnostic': 'conflict',
+            })
+        self.assertEqual(self.cli('result', '--attempt', 'original'), (0, manifest))
+
+    def test_failed_result_without_answer_lists_only_available_entries(self):
+        with patch.object(superai.shutil, 'which', return_value='codex'):
+            superai.prepare_run(self.store, 'demo', 'failed', 'Synthetic failed task')
+        record = superai.inspect(self.store, 'failed')
+        superai.finish_run(self.store, 'failed', {
+            'attempt': 'failed', 'promptHash': record['prompt_hash'], 'state': 'failed',
+            'answer': None, 'answerHash': hashlib.sha256(b'').hexdigest(), 'diagnostic': 'synthetic failure',
+        })
+        status, manifest = self.cli('result', '--attempt', 'failed')
+        self.assertEqual(status, 0)
+        self.assertEqual(manifest['state'], 'failed')
+        self.assertEqual(manifest['selection'], ['execution', 'prompt'])
+        status, error = self.cli('collect', '--attempt', 'failed', '--entry', 'answer',
+                                 '--output', str(self.output), '--boundary', 'personal')
+        self.assertEqual(status, 2)
+        self.assertIn('条目不存在', error['error'])
+        self.assertFalse(self.output.exists())
+        status, result = self.cli('collect', '--attempt', 'failed', '--entry', 'prompt',
+                                  '--output', str(self.output), '--boundary', 'personal')
+        self.assertEqual(status, 0)
+        self.assertEqual(result['receipt']['entries'][0]['text'], record['prompt'])
+
+    def test_legacy_collection_without_manifest_hash_keeps_original_receipt_on_replay(self):
+        self.assertEqual(self.request('answer')[0], 0)
+        receipt = json.loads(self.output.read_text(encoding='utf-8'))
+        receipt.pop('manifestHash')
+        payload = {key: value for key, value in receipt.items() if key not in ('payloadHash', 'collectedAt')}
+        receipt['payloadHash'] = hashlib.sha256(superai.encode(payload).encode()).hexdigest()
+        self.output.write_text(superai.encode(receipt), encoding='utf-8')
+        original_bytes = self.output.read_bytes()
+        status, result = self.request('answer')
+        self.assertEqual(status, 0)
+        self.assertEqual(result['receipt'], receipt)
+        self.assertEqual(self.output.read_bytes(), original_bytes)
+
     def test_prepublish_failure_leaves_old_receipt_and_source_intact_then_retry_succeeds(self):
         previous = self.root / 'previous.json'
         previous.write_text('previous complete collection', encoding='utf-8')

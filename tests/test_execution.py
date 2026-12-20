@@ -39,6 +39,80 @@ class ExecutionTests(unittest.TestCase):
             self.assertTrue(superai.prepare_run(self.store, "demo", attempt, "Read synthetic input"))
         return superai.inspect(self.store, attempt)
 
+    def test_cli_task_intent_and_execution_identity_survive_replay_and_collection(self):
+        def external(command, **kwargs):
+            Path(command[command.index("-o") + 1]).write_text("INTENT_OK", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 0)
+
+        arguments = ("run", "--project", "demo", "--attempt", "intent-attempt", "--task", "Actual task",
+                     "--task-id", "goal", "--step-id", "step-a", "--plan-version", "revision-2",
+                     "--request", "User original request")
+        with patch.object(superai.shutil, "which", return_value="codex"), \
+                patch.object(superai.subprocess, "run", side_effect=external):
+            status, record = self.cli(*arguments)
+        self.assertEqual(status, 0)
+        intent = record["context_selection"]["intent"]
+        self.assertEqual(intent["taskId"], "goal")
+        self.assertEqual(intent["stepId"], "step-a")
+        self.assertEqual(intent["planVersion"], "revision-2")
+        self.assertEqual(intent["originalRequest"], "User original request")
+        self.assertEqual(intent["originalRequestRef"], "run:intent-attempt:user")
+        self.assertTrue(intent["snapshotId"].startswith("snapshot-"))
+        self.assertEqual(record["execution"]["executionId"], intent["executionId"])
+        receipt_file = Path(record["output_dir"]) / "completion.json"
+        self.assertEqual(json.loads(receipt_file.read_text())["executionId"], intent["executionId"])
+        messages = superai.history(self.store, "demo")["messages"]
+        self.assertEqual(messages[0]["text"], "User original request")
+        self.assertEqual(record["task"], "Actual task")
+        with patch.object(superai.subprocess, "run") as executor:
+            self.assertEqual(self.cli(*arguments), (0, record))
+            self.assertEqual(self.cli("run", "--project", "demo", "--attempt", "intent-attempt",
+                                      "--task", "Actual task"), (0, record))
+            changed = list(arguments)
+            changed[changed.index("revision-2")] = "revision-3"
+            self.assertEqual(self.cli(*changed)[0], 2)
+            executor.assert_not_called()
+        collected = self.root / "intent collection.json"
+        status, result = self.cli("collect", "--attempt", "intent-attempt", "--entry", "answer",
+                                  "--boundary", "personal", "--output", str(collected))
+        self.assertEqual(status, 0)
+        self.assertEqual(result["receipt"]["intent"], intent)
+        backup = self.root / "intent history.db"
+        superai.backup_history(self.store, backup)
+        self.assertEqual(superai.inspect(backup, "intent-attempt"), record)
+
+    def test_execution_identity_is_reserved_before_launch_and_wrong_identity_is_rejected(self):
+        record = self.reserve()
+        execution_id = record["context_selection"]["intent"]["executionId"]
+        self.assertTrue(execution_id.startswith("execution-"))
+        self.assertIsNone(record["execution"])
+        self.assertEqual(superai.inspect(self.store, "A")["context_selection"]["intent"]["executionId"], execution_id)
+        answer = "Result for another execution"
+        with self.assertRaisesRegex(superai.UserError, "执行标识"):
+            superai.finish_run(self.store, "A", {
+                "attempt": "A", "executionId": "execution-wrong", "promptHash": record["prompt_hash"],
+                "state": "completed", "answer": answer,
+                "answerHash": hashlib.sha256(answer.encode()).hexdigest(), "diagnostic": "synthetic mismatch",
+            })
+        self.assertEqual(superai.inspect(self.store, "A")["state"], "unknown")
+
+    def test_legacy_attempt_without_intent_replays_without_inventing_associations(self):
+        record = self.reserve()
+        selection = dict(record["context_selection"])
+        selection.pop("intent")
+        with superai.database(self.store) as db:
+            db.execute("UPDATE runs SET context_selection=? WHERE id='A'", (json.dumps(selection),))
+        with patch.object(superai.subprocess, "run") as executor:
+            status, replay = self.cli("run", "--project", "demo", "--attempt", "A",
+                                      "--task", "Read synthetic input")
+            self.assertEqual(status, 1)
+            self.assertNotIn("intent", replay["context_selection"])
+            status, error = self.cli("run", "--project", "demo", "--attempt", "A",
+                                     "--task", "Read synthetic input", "--task-id", "new-association")
+            self.assertEqual(status, 2)
+            self.assertIn("已绑定", error["error"])
+            executor.assert_not_called()
+
     def test_completion_receipt_recovers_database_failure_without_rerunning(self):
         self.reserve()
 
