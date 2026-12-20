@@ -123,6 +123,8 @@ A6.4 的 MVP 部分继续沿用 backup、receive-history 和 inspect。备份独
 
 ## 结果收取接口与状态约定
 
+收取目标按已存在的父目录解析绝对路径并保留文件名，首次创建与重放返回相同路径形式。目标文件存在与否不应改变响应中的路径表示。
+
 A2.6、A2.7 的 MVP 入口为 `collect --attempt <id> --output <json> --boundary <归属> --entry answer --entry execution`。entry 可重复选择 answer、prompt、execution，其中 answer 与 prompt 收取 UTF-8 文本副本，execution 保存原机 execution.json 的绝对引用。选项必填，输出携带实际选择、项目、归属、attempt、结果版本 1、提示词摘要、每项摘要及副本/引用类型。来源为终态 completed 或 failed，unknown 返回错误。归属参数必须匹配来源项目。
 
 收取先写输出同目录临时文件，fsync 后在操作系统文件锁内检查目标并以原子替换发布，fsync 父目录后返回回执。单个 JSON 同时包含副本、引用和收取回执，发布之前不会出现半份正式记录。相同来源、选择和目标重复请求返回原回执，同目标改选条目或改来源返回冲突。同步失败保留可校验的完整目标，原请求重试核对并补同步；发布前失败清理临时文件。原机资料库、原始结果和既有收取文件保留。输出旁保留 .lock 锁文件作为稳定锁对象，进程退出后由操作系统释放锁；锁文件保留供后续调用复用。收取文本由显式 entry 选择决定，真实介质及跨系统行为在 A5 验收。

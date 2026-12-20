@@ -76,6 +76,19 @@ class CollectionTests(unittest.TestCase):
             link.assert_not_called()
         self.assertTrue(self.output.with_name(self.output.name + '.lock').is_file())
 
+    def test_output_normalization_does_not_resolve_a_changing_destination(self):
+        original_resolve = Path.resolve
+
+        def resolve_existing_parent(path, *args, **kwargs):
+            self.assertNotEqual(path, self.output)
+            return original_resolve(path, *args, **kwargs)
+
+        with patch.object(Path, 'resolve', resolve_existing_parent):
+            first = self.request('answer')
+            self.assertEqual(first[0], 0)
+            self.assertEqual(self.request('answer'), first)
+        self.assertEqual(first[1]['output'], str(self.output.parent.resolve() / self.output.name))
+
     def test_collector_can_resume_after_own_lock_holder_is_terminated(self):
         self.output.parent.mkdir()
         script = (
