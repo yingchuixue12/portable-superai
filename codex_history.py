@@ -6,6 +6,7 @@ from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -153,7 +154,7 @@ def same_visible_event(first, second):
         return False
 
 
-def read_session(files):
+def read_session(files, allow_empty=False):
     session_id = None
     messages = []
     incomplete = 0
@@ -200,6 +201,51 @@ def read_session(files):
             digest = hashlib.sha256(encoded.encode()).hexdigest()
             messages.append({"role": role, "text": text, "source": f"codex:{session_id}:{digest}",
                              "observed_at": timestamp, "file": location, "line": line_number})
-    if not messages:
+    if not messages and not allow_empty:
         raise HistoryError("所选会话没有可导入的用户消息或助手回答")
     return session_id, messages, incomplete
+
+
+def read_import_mapping(mapping):
+    """Validate explicit source-to-project mappings before any project is changed."""
+    mapping = Path(mapping).expanduser().resolve()
+    try:
+        document = json.loads(mapping.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeError):
+        raise HistoryError("导入映射须为 UTF-8 JSON") from None
+    if (not isinstance(document, dict) or document.get("format") != "superai-import-map-v1"
+            or document.get("boundary") not in ("personal", "company", "public", "unclassified")
+            or not isinstance(document.get("projects"), list) or not document["projects"]):
+        raise HistoryError("导入映射格式、归属或项目列表无效")
+    boundary = document["boundary"]
+    prepared = []
+    projects_seen = set()
+    sessions_seen = set()
+    for item in document["projects"]:
+        if (not isinstance(item, dict) or not isinstance(item.get("project"), str)
+                or not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", item["project"])
+                or item["project"] in projects_seen or not isinstance(item.get("sessions"), list)
+                or not item["sessions"] or type(item.get("historyOnly", False)) is not bool
+                or item.get("boundary", boundary) != boundary):
+            raise HistoryError("项目声明、归属或重复项目无效")
+        projects_seen.add(item["project"])
+        history_only = item.get("historyOnly", False)
+        workspace = item.get("workspace")
+        if not history_only and (not isinstance(workspace, str) or not workspace.strip()):
+            raise HistoryError("活动项目须声明工作目录")
+        workspace = (mapping.parent / Path(workspace).expanduser()).resolve() if not history_only else None
+        sessions = []
+        for session in item["sessions"]:
+            if (not isinstance(session, dict) or not isinstance(session.get("sessionId"), str)
+                    or not session["sessionId"].strip() or session["sessionId"] in sessions_seen
+                    or not isinstance(session.get("files"), list) or not session["files"]
+                    or any(not isinstance(file, str) or not file.strip() for file in session["files"])):
+                raise HistoryError("会话声明、来源文件或重复会话无效")
+            sessions_seen.add(session["sessionId"])
+            files = list(dict.fromkeys(str((mapping.parent / Path(file).expanduser()).resolve())
+                                       for file in session["files"]))
+            sessions.append({"sessionId": session["sessionId"], "files": files})
+        prepared.append({"project": item["project"], "workspace": workspace,
+                         "historyOnly": history_only, "sessions": sessions})
+    return {"mapping": str(mapping), "boundary": boundary, "projects": prepared,
+            "mappingHash": hashlib.sha256(json.dumps(document, ensure_ascii=False, sort_keys=True).encode()).hexdigest()}

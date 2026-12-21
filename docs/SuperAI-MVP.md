@@ -14,6 +14,7 @@
 | doctor | 无 | 检查本机 Python、Codex 入口及版本、后台平台能力和 ZCode 接入状态，模型连接单独实测 |
 | projects | 无 | 列出项目目录、归属、消息及运行数量 |
 | codex-sessions | codex-home，可选 cwd-contains | 按元数据盘点活动、归档及分段来源，返回会话、文件和读取失败清单 |
+| import-map | mapping | 读取显式项目与会话映射，逐项目登记、逐会话原子导入，报告成功、去重、空会话及例外 |
 | import-codex | project，file 或 session，可重复指定 | 按文件或会话标识选择导入。同会话重复导入去重，格式错误回滚该会话，批量操作逐会话记录结果并可重试 |
 | history | project，可选 contains | 返回导入原文、来源与经 SuperAI 发出的任务和结果；每条运行包含 Agent、工作目录、状态、回答、版本与原生引用 |
 | run | project、attempt、task，可选 agent、workspace、zcode-home、background、context-limit、context-id、task-id、step-id、plan-version、request | 冻结历史和实际提示词，持久预留后调用选定 CLI；相同 attempt/task 重放返回原记录 |
@@ -163,3 +164,28 @@ Windows 10 22H2、Python 3.11.13、独立 Codex CLI 0.179.0，经 catbee 中转�
 新 Codex 尝试在预留事务内保存 executionPolicy，明确 approvalPolicy=never、sandbox=read-only。Windows 采用已实测的 windowsSandbox=unelevated，执行参数从冻结策略生成。旧尝试缺少 executionPolicy 时使用相同平台默认值，原始快照保持可读。执行回执保存实际策略。策略只作用于子进程，模型与 provider 沿用该次 CODEX_HOME 的配置。Windows PowerShell 启动曾出现 0xC0000142，工具失败与最终回答分开留证，验收须实际读取文件并核对答案。
 
 doctor 返回 Codex 的 approvalPolicy 和 Windows 沙箱模式，便于现场核对实际执行默认值。Windows 的 py 启动器可能指向已移除的解释器，验收使用 python 或 sys.executable 的完整路径。
+
+
+## 显式批量历史导入
+
+A1.4 使用 `import-map --mapping <JSON>`，映射格式为 superai-import-map-v1。顶层 boundary 与资料库归属一致，projects 为非空数组。每个项目声明 project、workspace 和 sessions，也可用 historyOnly=true 归档暂无工作区的资料。sessions 中每项明确 sessionId 与非空 files 数组，JSONL 或 JSONL.ZST 的分段文件属于同一会话。相对文件及工作区位置按映射文件所在目录解析。
+
+整个映射先检查结构、重复项目、重复会话及跨归属冲突，再登记项目。成功项目中的每个会话单独提交，声明的 sessionId 必须与原文件相同。某会话失败保留其他已完成会话，重试同一映射自动去重。项目登记冲突逐项目报告并继续其他项目。输出包含映射摘要、实际来源位置、项目归属、会话成功/失败/无可见文本状态、原文及去重数量、未完成尾行数量和处理范围。部分失败退出 1，映射错误退出 2，全成功退出 0。
+
+处理范围为用户原文和助手最终文本及各自来源定位。工具输出、系统及开发者指令、环境注入和附件二进制保留在来源文件中，报告标明这些范围供接手时核对。无可见对话的会话登记会话来源，状态为 empty，写入 0 条消息。映射仅表示本次用户明确选择的来源，不推断公司/个人归属。不同归属使用不同映射和资料库。
+
+```json
+{
+  "format": "superai-import-map-v1",
+  "boundary": "personal",
+  "projects": [
+    {
+      "project": "demo",
+      "workspace": "./project",
+      "sessions": [
+        {"sessionId": "synthetic-session", "files": ["./session.jsonl"]}
+      ]
+    }
+  ]
+}
+```

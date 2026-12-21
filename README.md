@@ -20,7 +20,7 @@ python superai.py --database /path/to/private/context.db history --project my-pr
 python superai.py --database /path/to/private/context.db inspect --attempt task-001
 ```
 
-分段会话可以重复传入 `--file`。同一次尝试重放返回已保存记录，`unknown` 需查原运行目录及日志。支持活动、归档和分段会话盘点，可选择导入 JSONL 或 JSONL.ZST。ZCode 首版运行在隔离目录中并禁用全部模型工具，适用于上下文携带及文本任务。它还不能读取或修改代码文件，真实账号和 Windows 接入未验收。
+多项目批量导入可用 `import-map --mapping <JSON>`，显式映射结构及逐会话重试见 MVP 文档。分段会话可以重复传入 `--file`。同一次尝试重放返回已保存记录，`unknown` 需查原运行目录及日志。支持活动、归档和分段会话盘点，可选择导入 JSONL 或 JSONL.ZST。ZCode 首版运行在隔离目录中并禁用全部模型工具，适用于上下文携带及文本任务。它还不能读取或修改代码文件，真实账号和 Windows 接入未验收。
 
 完成任务后可用 `collect` 显式收取回答/提示词副本及原机执行引用，回执记录实际选择和摘要，同一请求可以重试。具体操作见 [MVP 接手指南](docs/SuperAI-MVP接手指南.md)。
 

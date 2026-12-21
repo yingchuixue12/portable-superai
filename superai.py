@@ -16,7 +16,7 @@ from uuid import uuid4
 
 from result_collection import collect, result_manifest
 from handoff import assess_handoff, export_handoff
-from codex_history import HistoryError, discover, read_session
+from codex_history import HistoryError, discover, read_import_mapping, read_session
 from superai_store import APPLICATION_ID, ARCHIVE_ID, UserError, database, encode, inspect, now, project_record, sync_directory
 from codex_executor import execute_run, finish_run, reconcile, launch_background
 
@@ -60,8 +60,10 @@ def register(path, project, workspace, boundary, relocate=False, history_only=Fa
     return desired
 
 
-def import_codex(path, project, files):
-    session_id, messages, incomplete = read_session(files)
+def import_codex(path, project, files, expected_session=None):
+    session_id, messages, incomplete = read_session(files, allow_empty=expected_session is not None)
+    if expected_session is not None and session_id != expected_session:
+        raise UserError("来源会话 ID 与映射声明不符")
     imported = 0
     with database(path) as db:
         project_record(db, project)
@@ -192,6 +194,43 @@ def import_sessions(path, project, session_ids, home):
             results.append({"sessionId": session_id, "status": "failed", "error": str(error)})
     return {"results": results, "catalogFailures": catalog["failures"],
             "status": "partial" if any(item["status"] == "failed" for item in results) else "completed"}
+
+
+def import_map(path, mapping):
+    definition = read_import_mapping(mapping)
+    mapping = definition["mapping"]
+    boundary = definition["boundary"]
+    prepared = definition["projects"]
+    if Path(path).expanduser().is_file():
+        with database(path) as db:
+            existing = db.execute("SELECT boundary FROM projects LIMIT 1").fetchone()
+            if existing and existing[0] != boundary:
+                raise UserError("资料归属不同，请使用独立资料库")
+    results = []
+    for item in prepared:
+        project = item["project"]
+        try:
+            register(path, project, item["workspace"], boundary, history_only=item["historyOnly"])
+        except (UserError, OSError, sqlite3.Error) as error:
+            results.append({"project": project, "status": "failed", "error": str(error),
+                            "sessions": item["sessions"]})
+            continue
+        sessions = []
+        for source in item["sessions"]:
+            try:
+                result = import_codex(path, project, source["files"], expected_session=source["sessionId"])
+                sessions.append({**source, **result, "status": "imported" if result["imported"]
+                                 else "existing" if result["existing"] else "empty"})
+            except (UserError, HistoryError, OSError, sqlite3.Error, UnicodeError) as error:
+                sessions.append({**source, "status": "failed", "error": str(error)})
+        results.append({"project": project, "status": "partial" if any(
+            session["status"] == "failed" for session in sessions) else "completed", "sessions": sessions})
+    return {"format": "superai-import-report-v1", "mapping": str(mapping), "boundary": boundary,
+            "mappingHash": definition["mappingHash"], "results": results,
+            "scope": {"imported": ["user text", "assistant final text", "source locations"],
+                      "retainedAtSource": ["tool outputs", "system and developer instructions",
+                                           "environment injections", "attachment binaries"]},
+            "status": "completed" if all(item["status"] == "completed" for item in results) else "partial"}
 
 
 def projects(path):
@@ -705,6 +744,8 @@ def main(arguments=None):
     command.add_argument("--boundary", choices=("personal", "company", "public", "unclassified"), required=True)
     command.add_argument("--history-only", action="store_true")
     command.add_argument("--relocate", action="store_true")
+    command = commands.add_parser("import-map")
+    command.add_argument("--mapping", type=Path, required=True)
     command = commands.add_parser("import-codex")
     command.add_argument("--project", type=identifier, required=True)
     sources = command.add_mutually_exclusive_group(required=True)
@@ -783,6 +824,8 @@ def main(arguments=None):
         elif args.command == "project":
             result = register(args.database, args.project, args.workspace, args.boundary, args.relocate,
                               args.history_only)
+        elif args.command == "import-map":
+            result = import_map(args.database, args.mapping)
         elif args.command == "import-codex":
             result = (import_codex(args.database, args.project, args.file) if args.file
                       else import_sessions(args.database, args.project, args.session, args.codex_home))
