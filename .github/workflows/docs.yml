@@ -29,7 +29,7 @@ jobs:
       - name: Build current MVP package
         run: python tools/build_mvp_package.py
       - name: Verify standalone MVP package
-        run: python tools/check_mvp_package.py
+        run: python tools/check_mvp_package.py --handoff-output artifacts/SuperAI-MVP-Windows-handoff.zip
       - name: Build synthetic Windows receiver package
         run: python tools/build_acceptance_package.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

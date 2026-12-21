@@ -197,3 +197,5 @@ A1.4 使用 `import-map --mapping <JSON>`，映射格式为 superai-import-map-v
 A1.8 使用 brief --project，支持活动项目及历史备份。返回项目归属、当前目录、消息及会话数、最近 6 条消息、最近要求、目标原文、未知执行及缺失资源列表。每条文本保留 messageId、role、source、source_file 和 source_line，撤回状态随历史展示。当前目标由调用方显式传入 goal-message 选择一条有效用户消息，助手回答、其他项目消息和已撤回内容不能选为目标。未选择时 currentGoal 为空，latestRequest 作为最近可查要求返回，并在 pendingChecks 中标明目标尚待确认。
 
 摘要检查当前工作目录、导入来源文件、原运行目录与执行日志引用是否仍存在，缺项携带原始位置及关联来源。history-only 项目列出源码待恢复项。工具输出和附件仍留在来源，摘要标明可导入文本范围；仅从文本消息不能确认附件已经恢复。brief 不联系模型、不派单、不变更目标和上下文。输出 currentGoal 的原文供继续派单时引用，未来计划语义与长期规则仍按各自工单演进。
+
+Windows 完整合成接手包可用 `python tools/check_mvp_package.py --handoff-output artifacts/SuperAI-MVP-Windows-handoff.zip` 构建。该命令核对当前 MVP 源码包，生成 Git bundle、交接 JSON、内容摘要与 PowerShell 指南，再在新目录从 bundle 检出并评估。先运行 build_mvp_package.py，CI 通过同一入口构建并上传此包。
