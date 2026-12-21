@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 import superai
+import task_board
 from superai_store import UserError, encode
 
 TOOLS = {
@@ -13,6 +14,10 @@ TOOLS = {
     "inspect": "读取一次执行记录",
     "result": "读取终态结果清单",
     "resources": "列出执行目录和残留资源",
+    "sessions": "按会话索引读取任务阶段与回执时间线",
+    "start_session": "建立新的任务会话",
+    "send_message": "向任务会话添加一条用户消息",
+    "dispatch_session": "让 SuperAI 选择可用执行端并派单",
 }
 
 
@@ -32,6 +37,16 @@ def call(name, arguments, database):
         return superai.result_manifest(database, arguments["attempt"])
     if name == "resources":
         return superai.resource_inventory(database, arguments.get("attempt"))
+    if name == "sessions":
+        return task_board.list_sessions(database, arguments.get("project"))
+    if name == "start_session":
+        return task_board.create_session(database, arguments["project"], arguments["title"], arguments["request"])
+    if name == "send_message":
+        return task_board.add_message(database, arguments["sessionId"], arguments["text"])
+    if name == "dispatch_session":
+        result = task_board.dispatch(database, arguments["sessionId"], arguments.get("agent", "auto"))
+        result.pop("future", None)
+        return result
     raise UserError("未知 MCP 工具")
 
 

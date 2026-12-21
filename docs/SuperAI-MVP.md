@@ -220,3 +220,19 @@ Windows 完整合成接手包可用 `python tools/check_mvp_package.py --handoff
 ## 图形界面入口
 
 `superai_ui.py` 是本机浏览器界面，默认只绑定 127.0.0.1。页面显示项目归属、工作区、消息/任务数量、当前目标、待核查、缺失资料和执行资源，接手摘要页面显示最近要求、目标来源和缺项。它只调用 overview、projects、brief 三个已有只读用例，派单和停止按钮将在同一用例完成后接入，避免界面另写一套状态逻辑。
+
+
+## U 盘自带运行时
+
+发布包分别在 Windows 和 Ubuntu 构建 one-file 可执行程序，运行时和 Python 标准库一起内置。Windows 用户可双击 `portable/run.cmd`，Ubuntu 用户运行 `portable/run.sh`，两者将默认 SQLite 资料库放在同一 U 盘 `data/personal.db` 并打开本机浏览器。首次启动不需要目标机安装 Python。Codex/ZCode 缺失只会阻塞模型执行，不阻塞会话规划、事件记录、历史查询、交接评估和结果回读。Codex 桌面应用可选连接 U 盘上的 MCP 可执行模式，settings 显示配置命令。
+
+## 会话索引任务工作台
+
+SuperAI 会话是任务和事件的可视主轴。导入的 Codex 原始会话按来源显示为可回看的历史条目，继续历史会创建新的 SuperAI 会话，保留原始导入记录。新任务会话先记录用户要求，再写入 SuperAI 的路由说明、派单事件、执行器结果和收取回执。路由按本机可用工具及请求中明确的 Agent 名称选择 Codex/ZCode，选不到执行器时标记 blocked 并保留请求。每个会话有独立 planVersion，补充要求生成新版本，运行中的会话拒绝重复并发派单。
+
+图形界面使用同一任务用例，左侧按项目和会话索引，中央按时间线显示谁说了什么、SuperAI 作了什么安排、Agent 实际回了什么，右侧汇总阶段。用户只向 SuperAI 发消息，执行端选择由 SuperAI 完成。MCP 也暴露相同的 start_session、send_message、dispatch_session、sessions 工具。
+
+## 发行介质的免预装运行时
+
+`tools/build_portable.py` 在目标 OS 上用 PyInstaller 打包 Python 运行时、UI、CLI、MCP 和标准库。GitHub Actions 分别生成 Windows x64 与 Linux x64 zip。Windows 双击 portable/run.cmd，Ubuntu 运行 portable/run.sh，程序将 SQLite 放在 U 盘 data/personal.db。构建验收会暂时把 PATH 限制为仅应用目录，启动 UI、查询空项目并调用 MCP initialize，确认运行不依赖目标机 Python。Codex/ZCode 是可选执行工具，缺少时会话仍可规划、显示和保存。\n
+Codex 桌面应用的 MCP 连接可在设置中选择 U 盘 app，使用 --mode mcp --database 参数。每台 Codex 应用只需将配置指向当前 U 盘路径，重插后路径改变时重新选择介质位置。此项是客户端本机设置，不影响 U 盘独立图形界面。

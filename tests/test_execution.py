@@ -53,10 +53,13 @@ class ExecutionTests(unittest.TestCase):
             status, record = self.cli("run", "--project", "demo", "--attempt", "windows-policy",
                                       "--task", "Read synthetic input")
         self.assertEqual(status, 0)
-        expected = {"approvalPolicy": "never", "sandbox": "read-only", "windowsSandbox": "unelevated"}
+        expected = {"approvalPolicy": "never", "sandbox": "read-only", "windowsSandbox": "unelevated",
+                    "model": "gpt-6.2-sol", "reasoningEffort": "low"}
         self.assertEqual(record["context_selection"]["executionPolicy"], expected)
         self.assertEqual(record["execution"]["executionPolicy"], expected)
         self.assertIn('approval_policy="never"', commands[0])
+        self.assertEqual(commands[0][commands[0].index("--model") + 1], "gpt-6.2-sol")
+        self.assertIn('model_reasoning_effort="low"', commands[0])
         self.assertIn('windows.sandbox="unelevated"', commands[0])
         self.assertEqual(commands[0][commands[0].index("--sandbox") + 1], "read-only")
         self.assertEqual(self.cli("run", "--project", "demo", "--attempt", "windows-policy",

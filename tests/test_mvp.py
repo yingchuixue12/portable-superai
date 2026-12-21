@@ -66,6 +66,8 @@ class MvpTests(unittest.TestCase):
             self.assertEqual(Path(kwargs["cwd"]), self.workspace)
             self.assertIn("--ephemeral", command)
             self.assertIn('approval_policy="never"', command)
+            self.assertEqual(command[command.index("--model") + 1], "gpt-6.2-sol")
+            self.assertIn('model_reasoning_effort="low"', command)
             self.assertEqual(command[command.index("--sandbox") + 1], "read-only")
             if len(prompts) == 1:
                 self.assertIn("DEMO=", prompt["history"][0]["text"])
