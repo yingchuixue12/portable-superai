@@ -1,0 +1,89 @@
+{
+  "verifiedAt": "2026-12-21T14:15:59.121630+00:00",
+  "synthetic": true,
+  "automatedTests": 129,
+  "browserChecks": [
+    "Markdown headings, tables, lists, links and code blocks",
+    "Agent/project/task navigation",
+    "Task card navigation",
+    "Execution receipt visible in coordinator",
+    "Independent sidebar toggles",
+    "Enter, Shift+Enter and IME",
+    "390px mobile layout"
+  ],
+  "live": {
+    "synthetic": true,
+    "model": "gpt-6.2-sol",
+    "reasoningEffort": "low",
+    "firstTurn": {
+      "id": "live-turn-1",
+      "request": "请替我派一个实际任务给当前可用的执行端，要求它不要调用工具，直接回复 WORKSTATION_LIVE_OK。",
+      "project": "synthetic-workstation",
+      "state": "ready",
+      "reply": "已安排一项任务给当前可用的 Codex 执行端，要求它直接回复 `WORKSTATION_LIVE_OK`。",
+      "diagnostic": null,
+      "created_at": "2026-12-21T14:12:26.866412+00:00",
+      "updated_at": "2026-12-21T14:12:51.987455+00:00",
+      "tasks": [
+        {
+          "sessionId": "session-f0414387c8ff4406",
+          "title": "验证执行端应答",
+          "project": "synthetic-workstation",
+          "agent": "codex",
+          "status": "completed",
+          "request": "不要调用任何工具。直接回复 WORKSTATION_LIVE_OK，除此之外不要输出任何内容。",
+          "turnId": "live-turn-1",
+          "receipt": {
+            "receiptVersion": 1,
+            "attemptId": "run-f0414387c8ff4406-1",
+            "sessionId": "session-f0414387c8ff4406",
+            "agent": "codex",
+            "project": "synthetic-workstation",
+            "state": "completed",
+            "planVersion": "1",
+            "executionId": "execution-b31147733c354bb1bb493d141e4e0b53",
+            "answer": "WORKSTATION_LIVE_OK",
+            "nativeRef": {
+              "threadId": "01a298f2-b318-7d81-abf5-a557eaa829c7"
+            },
+            "collection": "/tmp/superai-workstation-roundtrip-65047fbg/personal.db.collected/run-f0414387c8ff4406-1.json"
+          },
+          "updatedAt": "2026-12-21T14:13:12.899541+00:00"
+        }
+      ]
+    },
+    "secondTurn": {
+      "id": "live-turn-2",
+      "request": "刚才派出的任务返回了什么？请直接给我结果，不要再次派任务。",
+      "project": "synthetic-workstation",
+      "state": "ready",
+      "reply": "WORKSTATION_LIVE_OK",
+      "diagnostic": null,
+      "created_at": "2026-12-21T14:13:12.927930+00:00",
+      "updated_at": "2026-12-21T14:13:32.350558+00:00",
+      "tasks": []
+    }
+  },
+  "observations": [
+    {
+      "scenario": "read README.md using a real model task",
+      "fileReadExitCode": 0,
+      "finalAnswer": "not received within the existing 120-second execution limit",
+      "recordedState": "unknown",
+      "sessionId": "session-b092c89a432f4505"
+    },
+    {
+      "scenario": "planner confused read-only execution with dispatch",
+      "resolution": "Planner receives explicit host dispatch semantics and a frozen JSON output schema; real short-task roundtrip then passed."
+    }
+  ],
+  "transport": {
+    "coordinatorReasoning": "Codex CLI with structured output",
+    "taskExecutors": "Existing Codex/ZCode CLI adapters",
+    "mcp": "workstation, workstation_message and managed_tasks share application use cases"
+  },
+  "limits": [
+    "Real ZCode account invocation remains unverified",
+    "This revision has not yet been run on the physical Windows machine"
+  ]
+}
