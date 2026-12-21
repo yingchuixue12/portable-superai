@@ -36,6 +36,9 @@ def call(name, arguments, database):
 
 
 def main():
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8")
+        sys.stdout.reconfigure(encoding="utf-8")
     database = Path(sys.argv[1]).expanduser().resolve() if len(sys.argv) > 1 else Path.home()/'.local/share/superai/personal.db'
     for line in sys.stdin:
         try:
