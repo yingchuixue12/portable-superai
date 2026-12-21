@@ -114,6 +114,12 @@ def execute_run(path, attempt):
                      "adapterId": selection.get("adapterId", "codex-cli"),
                      "executable": executable, "adapterVersion": adapter_version,
                      "platform": sys.platform}
+        if agent == "codex":
+            policy = {"approvalPolicy": "never", "sandbox": "read-only"}
+            if sys.platform == "win32":
+                policy["windowsSandbox"] = "unelevated"
+            policy.update(selection.get("executionPolicy", {}))
+            execution["executionPolicy"] = policy
         atomic_json(output_dir / "execution.json", execution)
         with database(path) as db:
             db.execute("UPDATE runs SET execution=?,updated_at=? WHERE id=?", (encode(execution), now(), attempt))
@@ -133,8 +139,12 @@ def execute_run(path, attempt):
                 if not executable:
                     raise FileNotFoundError("Codex CLI unavailable")
                 answer_file = output_dir / "answer.txt"
-                command = [executable, "exec", "--json", "--disable", "hooks", "--disable", "plugins", "-c", "mcp_servers={}",
-                           "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only", "-o", str(answer_file), "-"]
+                command = [executable, "exec", "--json", "-c",
+                           "approval_policy=" + encode(policy["approvalPolicy"]),
+                           "--disable", "hooks", "--disable", "plugins", "-c", "mcp_servers={}",
+                           "--ephemeral", "--skip-git-repo-check", "--sandbox", policy["sandbox"], "-o", str(answer_file), "-"]
+                if "windowsSandbox" in policy:
+                    command[2:2] = ["-c", "windows.sandbox=" + encode(policy["windowsSandbox"])]
                 events_file = output_dir / "codex-events.jsonl"
                 with events_file.open("x", encoding="utf-8") as events, \
                         (output_dir / "execution.log").open("x", encoding="utf-8") as log:

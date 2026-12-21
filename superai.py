@@ -401,6 +401,9 @@ def _prepare_run(db, path, project, attempt, task, context_limit, context_ids,
                                   "bubblewrapPath": str(Path(bwrap).resolve())})
     else:
         selection_details["codexPath"] = selection_details["executable"]
+        selection_details["executionPolicy"] = {"approvalPolicy": "never", "sandbox": "read-only"}
+        if sys.platform == "win32":
+            selection_details["executionPolicy"]["windowsSandbox"] = "unelevated"
     active_attempts = [row[0] for row in db.execute(
         "SELECT id FROM runs WHERE project=? AND state='unknown'", (project,))]
     messages = [dict(row) for row in db.execute(
@@ -558,7 +561,9 @@ def doctor(path):
     return {"python": sys.version.split()[0], "platform": sys.platform,
             "database": str(path), "databaseExists": path.is_file(),
             "codex": {"executable": codex, "version": version, "diagnostic": error,
-                      "modelConnection": "not-checked", "executionMode": "read-only"},
+                      "modelConnection": "not-checked", "executionMode": "read-only",
+                      "approvalPolicy": "never",
+                      "windowsSandbox": "unelevated" if sys.platform == "win32" else None},
             "background": {"supportedPlatform": sys.platform == "linux", "requires": "awake host"},
             "zcode": {"executable": zcode, "sandbox": bubblewrap,
                       "adapter": "ready-to-test" if zcode and bubblewrap and shutil.which("node")

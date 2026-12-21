@@ -103,7 +103,7 @@ history 提供消息 ID 及撤回标记。被撤回的条目从未来上下文�
 python3 tools/accept_mvp.py --directory /私有目录/全新验收目录 --real-model --background
 ```
 
-完整实现范围及验收说明保存在程序的 `docs/SuperAI-MVP.md`。chat 识别明确指派给两个 Agent 的句式，未标明 Agent 的普通请求不会自动拆分。Windows 真机、真实 ZCode 账号、ZCode 项目文件操作和原生叫停仍在后续范围。
+完整实现范围及验收说明保存在程序的 `docs/SuperAI-MVP.md`。chat 识别明确指派给两个 Agent 的句式，未标明 Agent 的普通请求不会自动拆分。Windows 后台运行、真实 ZCode 账号、ZCode 项目文件操作和原生叫停仍在后续范围。
 
 ## 选取结果带走
 
@@ -144,3 +144,10 @@ python superai.py --database receiver.db project --project demo --workspace "rec
 python superai.py --database receiver.db handoff-run --handoff handoff.json --workspace "receiver with spaces" --plan-version 1 --step-id B --assessment-hash ASSESSMENT_HASH --attempt B --task "核对并继续 A 的结果"
 python superai.py --database receiver.db collect --attempt B --output B.json --boundary personal --entry answer
 ```
+
+
+## Windows SSH 与本机执行
+
+Windows 10 22H2 已验证独立接手、C 到 D 盘迁移、中文历史、真实 Codex 文件读取及结果收取。需要独立 Codex CLI 可执行文件所在目录出现在当前进程 PATH。桌面应用存在时，SSH 会话仍可能找不到 CLI。可用 `python superai.py doctor` 检查入口、版本和执行策略。模型提供方使用当前 CODEX_HOME 的配置，密钥保存在该机器的私有配置中。
+
+正式适配器保存并使用 approval_policy=never、read-only，以及 Windows unelevated 沙箱。非交互执行不等待人工审批。部分 SSH 环境启动 PowerShell 会返回 0xC0000142，合成只读任务可以明确使用 `cmd.exe /d /c type values.txt`。工具命令失败会留在 codex-events.jsonl 和 execution.log，completed 表示执行器成功返回文本，业务目标需要另行核对。当前模型验收使用 gpt-6.2-sol，强度为 low 或 medium。
