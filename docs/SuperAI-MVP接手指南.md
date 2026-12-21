@@ -1,3 +1,7 @@
+## 随身工作环境
+
+U 盘接收包中的 `portable/run.sh` 和 `portable/run.ps1` 是统一启动入口。它们把资料库默认放在 U 盘 `data/personal.db`，启动图形界面，不需要手写 Python 命令。新机器缺少 Codex 时，`doctor` 显示缺项，但历史、brief、handoff、collect、resources 和 MCP 查询继续可用。安装或恢复 Codex 后，使用同一资料库继续派单。
+
 # SuperAI MVP 接手指南
 
 这是可在 Ubuntu 使用的命令行原型，支持 Codex 会话导入、历史查询、显式选择 Codex 或 ZCode 派单及保存结果。需要 Python 3.11+ 和已配置的 Codex CLI。ZCode 还需要 ZCode CLI、Node.js 和 bubblewrap。压缩会话需要 Python 3.14 的 compression.zstd，或本机可用的 zstd 命令。
