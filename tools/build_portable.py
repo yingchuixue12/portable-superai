@@ -58,14 +58,16 @@ def main():
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
     database = output / 'portable-smoke.db'
-    launch_environment = {'PATH': str(portable)}
+    launch_environment = os.environ.copy()
+    launch_environment['PATH'] = str(portable)
     process = subprocess.Popen([str(executable), '--mode', 'ui', '--database', str(database),
                                 '--host', '127.0.0.1', '--port', str(port)],
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                env=launch_environment)
     try:
         if process.stdout.readline().strip() != f'http://127.0.0.1:{port}':
-            raise SystemExit('Portable application did not start its local UI')
+            diagnostic = process.communicate(timeout=10)[1]
+            raise SystemExit('Portable application did not start its local UI: ' + diagnostic)
         response = urlopen(f'http://127.0.0.1:{port}/api/projects', timeout=10)
         if json.loads(response.read()) != {'projects': []}:
             raise SystemExit('Portable application did not open its U-disk database')
