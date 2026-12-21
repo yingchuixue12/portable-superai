@@ -13,6 +13,7 @@
 | project | project、workspace、boundary，可选 relocate | 登记项目并返回记录，相同参数重放返回原记录，显式 relocate 可迁移无未知执行的项目目录 |
 | doctor | 无 | 检查本机 Python、Codex 入口及版本、后台平台能力和 ZCode 接入状态，模型连接单独实测 |
 | projects | 无 | 列出项目目录、归属、消息及运行数量 |
+| overview | 无 | 汇总项目、目标、阻塞、缺失资料、运行和资源 |
 | codex-sessions | codex-home，可选 cwd-contains | 按元数据盘点活动、归档及分段来源，返回会话、文件和读取失败清单 |
 | import-map | mapping | 读取显式项目与会话映射，逐项目登记、逐会话原子导入，报告成功、去重、空会话及例外 |
 | import-codex | project，file 或 session，可重复指定 | 按文件或会话标识选择导入。同会话重复导入去重，格式错误回滚该会话，批量操作逐会话记录结果并可重试 |
@@ -207,3 +208,10 @@ Windows 完整合成接手包可用 `python tools/check_mvp_package.py --handoff
 `stop --attempt ID --reason TEXT` 持久记录停止原因，并按平台执行 best-effort 进程停止。返回 `resources=retained-until-confirmed`，调用方继续把工作区视为占用。当前 Codex 能力声明为 process-stop，适配器未提供原生 cancel 证据。`confirm-stopped --attempt ID --evidence TEXT` 只有执行进程不可见且没有完成回执时才将状态转为 stopped 并释放范围。迟到完成回执拒绝写入旧尝试，旧结果和停止证据保留。
 
 停止后用 `resources` 查看执行目录、日志、execution.json、进程状态和残留文件。该命令只读，不删除文件。`reconcile-all` 逐尝试重读 completion.json，已完成和失败回执幂等应用，缺完成证据的 unknown 继续保留。更正派单必须使用新 attemptId，停止前的旧 attemptId 仍可查询，独立目录任务不受影响。
+
+
+## 日常总览和 MCP
+
+`overview` 汇总所有项目的归属、当前目标、最近要求、待核查执行、缺失资源和运行摘要。它只读，不替用户选择目标，也不自动派单。历史与笔记通过 `history --contains` 检索，来源文件和行号保留在结果中。`doctor` 检查本机运行时、Codex、ZCode 和沙箱依赖，不写入资料库。
+
+`mcp_server.py <database>` 提供 stdio JSON-RPC 的 initialize、tools/list 和 tools/call。第一版暴露 projects、overview、history、brief、inspect、result、resources 七个只读工具，工具调用复用同一 Python 用例和同一资料库。错误返回 JSON-RPC error，服务进程不执行未列入工具表的操作。两个客户端可以各自启动服务，结果直接回读同一持久记录。派单与收取仍通过 CLI 用例，接入写操作时必须复用相同幂等入口。

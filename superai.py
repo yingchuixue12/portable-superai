@@ -241,6 +241,17 @@ def projects(path):
     return {"projects": [dict(row) for row in rows]}
 
 
+def overview(path):
+    result = projects(path)
+    items = []
+    for project in result["projects"]:
+        brief = project_brief(path, project["id"])
+        items.append({"project": project, "currentGoal": brief["currentGoal"],
+                      "latestRequest": brief["latestRequest"], "pendingChecks": brief["pendingChecks"],
+                      "missingResources": brief["missingResources"], "runs": brief["runs"]})
+    return {"format": "superai-overview-v1", "projects": items, "resources": resource_inventory(path)["resources"]}
+
+
 def project_brief(path, project, goal_message=None):
     with database(path, allow_archive=True) as db:
         record = history_record(db, project)
@@ -795,6 +806,7 @@ def main(arguments=None):
     parser.add_argument("--database", type=Path, default=Path.home() / ".local/share/superai/personal.db")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("projects")
+    commands.add_parser("overview")
     commands.add_parser("doctor")
     command = commands.add_parser("stop")
     command.add_argument("--attempt", type=identifier, required=True)
@@ -931,6 +943,8 @@ def main(arguments=None):
             result = backup_history(args.database, args.output)
         elif args.command == "projects":
             result = projects(args.database)
+        elif args.command == "overview":
+            result = overview(args.database)
         elif args.command == "project":
             result = register(args.database, args.project, args.workspace, args.boundary, args.relocate,
                               args.history_only)
