@@ -4,6 +4,16 @@ SuperAI 统一保存项目上下文、原始要求、实际派单和执行结果
 
 当前按 [MVP 最小闭环](docs/SuperAI-MVP.md) 开发，入口为根目录的 `superai.py`，支持登记项目、导入指定 Codex 会话、回读历史及显式选择 Codex 或 ZCode 派单。`dispatch` 可从一个请求原子预留两条独立目录任务并并行执行。chat 接受明确的“让 Codex 做……，让 ZCode 做……”指派，`/dispatch` 提供逐项填写方式。历史同时保存两种 Agent 的状态、结果和原生会话引用。`prototype/` 保存 U 盘中的早期验收原型。
 
+## 图形界面
+
+启动本机浏览器界面，查看项目、目标、阻塞、任务资源和接手摘要。服务只绑定 127.0.0.1，不接触公司项目，数据库路径由你明确指定。
+
+```sh
+python3 superai_ui.py --database /path/to/private/context.db
+```
+
+浏览器打开 `http://127.0.0.1:8765`。界面复用 SuperAI 的项目总览和接手摘要用例，CLI、MCP 与图形界面读同一份记录。
+
 ## MVP 使用
 
 登记项目并导入会话后，可运行 `python superai.py chat --project my-project` 继续工作。完整操作见 [MVP 接手指南](docs/SuperAI-MVP接手指南.md)。

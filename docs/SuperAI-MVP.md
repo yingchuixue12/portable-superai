@@ -215,3 +215,8 @@ Windows 完整合成接手包可用 `python tools/check_mvp_package.py --handoff
 `overview` 汇总所有项目的归属、当前目标、最近要求、待核查执行、缺失资源和运行摘要。它只读，不替用户选择目标，也不自动派单。历史与笔记通过 `history --contains` 检索，来源文件和行号保留在结果中。`doctor` 检查本机运行时、Codex、ZCode 和沙箱依赖，不写入资料库。
 
 `mcp_server.py <database>` 提供 stdio JSON-RPC 的 initialize、tools/list 和 tools/call。第一版暴露 projects、overview、history、brief、inspect、result、resources 七个只读工具，工具调用复用同一 Python 用例和同一资料库。错误返回 JSON-RPC error，服务进程不执行未列入工具表的操作。两个客户端可以各自启动服务，结果直接回读同一持久记录。派单与收取仍通过 CLI 用例，接入写操作时必须复用相同幂等入口。
+
+
+## 图形界面入口
+
+`superai_ui.py` 是本机浏览器界面，默认只绑定 127.0.0.1。页面显示项目归属、工作区、消息/任务数量、当前目标、待核查、缺失资料和执行资源，接手摘要页面显示最近要求、目标来源和缺项。它只调用 overview、projects、brief 三个已有只读用例，派单和停止按钮将在同一用例完成后接入，避免界面另写一套状态逻辑。
