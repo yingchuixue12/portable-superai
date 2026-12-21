@@ -36,6 +36,10 @@ Windows 的 py 启动器指向已移除的 Python 3.9，验收使用 python 的�
 
 ## 待验收范围
 
-A5.4 需要真实 U 盘在两端安全拔插、Ubuntu 留机完成、重插收取及 Windows 读取。当前 SSH 传输与跨盘复制已验证。物理介质操作需要用户在现场配合。
+A5.4 已完成实盘验证。KINGSTON/exFAT 在 Ubuntu 安全弹出并物理拔下后，本机进程读取合成源码并完成 COUNT=42。重插后按卷标识收取及重试，回执一致。再安全弹出并插入 Windows 后，从 F 盘校验全部文件摘要，独立检出项目、评估 ready、接收历史及重放、查询原尝试均通过。测试专用目录收取前约 150 KB。
 
 真实 ZCode 双 Agent 流程继续依赖个人可用的模型额度。Windows 后台运行、原生取消、迟到结果、外部交付事实和完整资料范围授权继续按台账实施。
+
+## 物理介质的真实 B 接续
+
+Windows 从 KINGSTON 实盘收取的 A 回答为 COUNT=42，并从盘上项目 bundle 建立本机检出。第一次 B 回答 COUNT=43，但实际文件读取返回 0xC0000142，该次仅记录执行返回，未通过文件读取验收。新尝试显式让 exec_command 使用 C:\Windows\System32\cmd.exe 作为 shell，login=false，实际 type values.txt 返回 COUNT=41，退出 0。随后 gpt-6.2-sol/low 返回 COUNT=43，耗时 35.42 秒，原任务重放和 B 收取到同一块实盘及收取回执重放全部通过，工作区干净。有效模型凭据使用临时 CODEX_HOME，退出后清理。原机 execution 引用在实盘回执中仍标明为引用，回答作为文本副本保存。
