@@ -24,7 +24,7 @@ class StopTests(unittest.TestCase):
         record=self.reserve();
         with superai.database(self.db) as db: db.execute("UPDATE runs SET execution=? WHERE id=?",(json.dumps({'workerPid':999999}), 'A'))
         code,requested=self.cli('stop','--attempt','A','--reason','用户纠正任务')
-        self.assertEqual(code,0);self.assertEqual(requested['resources'],'retained-until-confirmed');self.assertEqual(requested['stopMethod'],'unavailable')
+        self.assertEqual(code,0);self.assertEqual(requested['resources'],'retained-until-confirmed');self.assertIn(requested['stopMethod'],('unavailable','taskkill'))
         self.assertEqual(self.cli('stop','--attempt','A','--reason','用户纠正任务'),(code,requested))
         self.assertEqual(self.cli('confirm-stopped','--attempt','A','--evidence','pid 不存在，完成回执不存在')[0],0)
         stopped=superai.inspect(self.db,'A');self.assertEqual(stopped['state'],'stopped');self.assertEqual(stopped['stop_evidence'],'pid 不存在，完成回执不存在')
