@@ -86,7 +86,7 @@ class MigrationTests(unittest.TestCase):
                 self.assertEqual(status, 0)
                 self.assertEqual(result["messages"][0]["text"], "保留旧会话原文")
                 after = self.snapshot(store)
-                self.assertEqual(after["version"], 9)
+                self.assertEqual(after["version"], 10)
                 self.assertEqual(after["messages"], before["messages"])
                 with closing(sqlite3.connect(store)) as db:
                     self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")

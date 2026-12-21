@@ -127,7 +127,7 @@ def receive_history(path, source, project, workspace):
     with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as archive:
         archive.row_factory = sqlite3.Row
         if (archive.execute("PRAGMA application_id").fetchone()[0] != ARCHIVE_ID
-                or archive.execute("PRAGMA user_version").fetchone()[0] not in (3, 4, 5, 6, 7, 8, 9)):
+                or archive.execute("PRAGMA user_version").fetchone()[0] not in (3, 4, 5, 6, 7, 8, 9, 10)):
             raise UserError("来源需为受支持版本的 SuperAI history-only 备份")
         archive.execute("BEGIN")
         if archive.execute("PRAGMA quick_check").fetchone()[0] != "ok":
@@ -554,6 +554,8 @@ def _prepare_run(db, path, project, attempt, task, context_limit, context_ids,
         selection_details["codexPath"] = selection_details["executable"]
         selection_details["executionPolicy"] = {"approvalPolicy": "never", "sandbox": "read-only",
                                                  "model": "gpt-6.2-sol", "reasoningEffort": "low"}
+        if "responseSchema" in intent:
+            selection_details["executionPolicy"]["responseSchema"] = intent["responseSchema"]
         if sys.platform == "win32":
             selection_details["executionPolicy"]["windowsSandbox"] = "unelevated"
     active_attempts = [row[0] for row in db.execute(
@@ -645,13 +647,15 @@ def dispatch(path, project, codex_attempt, codex_task, codex_workspace,
 
 def run(path, project, attempt, task, context_limit=MAX_CONTEXT, context_ids=None, background=False,
         agent=None, workspace=None, zcode_home=None, task_id=None, step_id=None, plan_version=None,
-        original_request=None, history_chat=False):
+        original_request=None, history_chat=False, response_schema=None):
     if background and sys.platform != "linux":
         raise UserError("后台执行当前在 Ubuntu 验收，请在本机使用前台 run")
     intent = {key: value for key, value in {"taskId": task_id, "stepId": step_id,
               "planVersion": plan_version, "originalRequest": original_request}.items() if value is not None}
     if history_chat:
         intent["historyChat"] = True
+    if response_schema is not None:
+        intent["responseSchema"] = response_schema
     if "originalRequest" in intent and not intent["originalRequest"].strip():
         raise UserError("原始要求不能为空")
     created = prepare_run(path, project, attempt, task, context_limit, context_ids,

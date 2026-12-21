@@ -240,3 +240,23 @@ SuperAI 会话是任务和事件的可视主轴。导入的 Codex 原始会话�
 
 `tools/build_portable.py` 在目标 OS 上用 PyInstaller 打包 Python 运行时、UI、CLI、MCP 和标准库。GitHub Actions 分别生成 Windows x64 与 Linux x64 zip。Windows 双击 portable/run.cmd，Ubuntu 运行 portable/run.sh，程序将 SQLite 放在 U 盘 data/personal.db。构建验收会暂时把 PATH 限制为仅应用目录，启动 UI、查询空项目并调用 MCP initialize，确认运行不依赖目标机 Python。Codex/ZCode 是可选执行工具，缺少时会话仍可规划、显示和保存。\n
 Codex 桌面应用的 MCP 连接可在设置中选择 U 盘 app，使用 --mode mcp --database 参数。每台 Codex 应用只需将配置指向当前 U 盘路径，重插后路径改变时重新选择介质位置。此项是客户端本机设置，不影响 U 盘独立图形界面。
+
+## 统一工作站与受管任务接口
+
+统一工作站保存用户与 SuperAI 的编排对话。桌面主区左半展示选中的受管任务，右半展示持续存在的 SuperAI 工作站，左侧导航按执行端、项目、任务三级组织。点击工作站回复中的任务卡片可定位具体任务。历史导入资料通过设置访问，工作站使用用户已导入且归属一致的资料作为参考。
+
+工作站消息先生成结构化编排结果，包含面向用户的 Markdown 回复及零个或多个任务。一般讨论允许返回空任务列表。编排输入包含工作站最近对话、当前选择项目、各项目可用状态、成功派单的执行端统计和已派任务状态。首版编排推理复用本机配置的 Codex 模型，执行端仍由现有 Codex/ZCode 适配器提供，模型配置沿用 6.2-sol/low。任务选择必须落在已登记且归属一致的项目内。
+
+| 入口 | 请求与返回 |
+| --- | --- |
+| GET /api/workstation | 返回工作站 turns、关联任务卡片、执行端可用情况。 |
+| POST /api/workstation/messages | requestId、text、可选 project，返回持久 turn 和任务关联。相同 requestId 与内容重试复用原记录，内容变化返回冲突。 |
+| GET /api/managed-tasks | 返回 SuperAI 受管任务及可读状态，含 agent、project、sessionId、当前派单及结构化回执。 |
+| GET /api/sessions/{sessionId} | 回读 SuperAI 派单及回执事件，沿用原会话读取用例。 |
+| MCP workstation、workstation_message、managed_tasks | 复用对应工作站和受管任务用例。 |
+
+工作站消息异步受理，MCP 客户端通过 workstation 或 managed_tasks 查询关联任务与完成回执，界面定期读取相同记录并更新卡片。
+
+派单协议固定关联 sessionId、attemptId、planVersion、agent 和 project。回执包含 receiptVersion、attemptId、sessionId、agent、project、state、answer、nativeRef、collection 引用。执行完成与收取失败分别表达。执行端内部推理、工具日志及用户在原生执行端独立开展的对话由原生执行端管理。历史导入保留为显式记忆来源。技术诊断沿原尝试引用查看。重复工作站请求复用同一批任务，部分执行失败时其余独立任务继续。
+
+编排计划持久化后才创建关联任务，任务建立与工作站关联在同一事务提交，再通过已有派单入口执行。启动状态不明时沿用原尝试查询。Markdown 在本机通过 markdown-it-py 渲染，支持表格、列表、引用、代码块及链接，并禁用原始 HTML。

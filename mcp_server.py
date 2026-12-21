@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 import superai
 import task_board
+import workstation
 from superai_store import UserError, encode
 
 TOOLS = {
@@ -18,11 +19,32 @@ TOOLS = {
     "start_session": "建立新的任务会话",
     "send_message": "向任务会话添加一条用户消息",
     "dispatch_session": "让 SuperAI 选择可用执行端并派单",
+    "workstation": "读取统一工作站对话、任务卡片与执行回执",
+    "workstation_message": "向统一工作站发送需求，由 SuperAI 回复或安排受管任务",
+    "managed_tasks": "查询受管任务状态与回执，含 attemptId、sessionId、agent、project、state、answer、nativeRef 和 collection",
+}
+
+WORKSTATION_SCHEMAS = {
+    "workstation": {"type": "object", "properties": {}, "additionalProperties": False},
+    "managed_tasks": {"type": "object", "properties": {}, "additionalProperties": False},
+    "workstation_message": {
+        "type": "object", "properties": {
+            "requestId": {"type": "string", "minLength": 1},
+            "text": {"type": "string", "minLength": 1},
+            "project": {"type": ["string", "null"]},
+        }, "required": ["requestId", "text"], "additionalProperties": False,
+    },
 }
 
 
 def call(name, arguments, database):
     arguments = arguments or {}
+    if name == "workstation":
+        return workstation.state(database)
+    if name == "managed_tasks":
+        return workstation.managed_tasks(database)
+    if name == "workstation_message":
+        return workstation.send_message(database, arguments["requestId"], arguments["text"], arguments.get("project"))
     if name == "projects":
         return superai.projects(database)
     if name == "overview":
@@ -56,6 +78,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     database = Path(sys.argv[1]).expanduser().resolve() if len(sys.argv) > 1 else Path.home()/'.local/share/superai/personal.db'
     for line in sys.stdin:
+        request = None
         try:
             request = json.loads(line)
             method = request.get("method")
@@ -64,7 +87,8 @@ def main():
                           "serverInfo": {"name": "portable-superai", "version": "mvp"}}
             elif method == "tools/list":
                 result = {"tools": [{"name": name, "description": description,
-                                     "inputSchema": {"type": "object"}} for name, description in TOOLS.items()]}
+                                     "inputSchema": WORKSTATION_SCHEMAS.get(name, {"type": "object"})}
+                                    for name, description in TOOLS.items()]}
             elif method == "tools/call":
                 params = request.get("params", {})
                 result = {"content": [{"type": "text", "text": encode(call(params["name"], params.get("arguments"), database))}]}

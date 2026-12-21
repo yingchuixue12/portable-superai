@@ -17,17 +17,21 @@ def _event(db, task_id, kind, actor, body, agent=None, reference=None):
 
 
 def create_session(path, project, title, request):
+    with database(path) as db:
+        return _create_session(db, project, title, request)
+
+
+def _create_session(db, project, title, request):
     if not title.strip() or not request.strip():
         raise UserError('会话标题和首条消息不能为空')
     session_id = 'session-' + uuid4().hex[:16]
-    with database(path) as db:
-        if not db.execute('SELECT 1 FROM projects WHERE id=?', (project,)).fetchone():
-            raise UserError('项目尚未登记')
-        timestamp = now()
-        db.execute('INSERT INTO tasks(id,project,title,request,status,plan_version,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',
-                   (session_id, project, title.strip(), request.strip(), 'planned', 1, timestamp, timestamp))
-        _event(db, session_id, 'user-message', 'user', request.strip())
-        return session(db, session_id)
+    if not db.execute('SELECT 1 FROM projects WHERE id=?', (project,)).fetchone():
+        raise UserError('项目尚未登记')
+    timestamp = now()
+    db.execute('INSERT INTO tasks(id,project,title,request,status,plan_version,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',
+               (session_id, project, title.strip(), request.strip(), 'planned', 1, timestamp, timestamp))
+    _event(db, session_id, 'user-message', 'user', request.strip())
+    return session(db, session_id)
 
 
 def session(db, session_id):
@@ -96,7 +100,7 @@ def add_message(path, session_id, text):
 
 def _select_agent(request, requested):
     if requested in ('codex', 'zcode'):
-        return requested, '用户在设置中指定执行端。'
+        return requested, f'本次派单使用 {requested}。'
     if requested != 'auto':
         raise UserError('执行端选择无效')
     if 'zcode' in request.casefold():

@@ -192,6 +192,8 @@ class AgentTests(unittest.TestCase):
         with patch.object(superai.shutil, "which", return_value="codex"):
             superai.prepare_run(self.store, "demo", "first", "Pending task", workspace=first_workspace)
         with superai.database(self.store) as db:
+            db.execute("DROP TABLE workstation_tasks")
+            db.execute("DROP TABLE workstation_turns")
             db.execute("DROP TABLE task_events")
             db.execute("DROP TABLE tasks")
             db.execute("DROP INDEX active_workspace")
@@ -201,7 +203,7 @@ class AgentTests(unittest.TestCase):
             self.assertTrue(superai.prepare_run(self.store, "demo", "second", "Independent task",
                                                 workspace=second_workspace))
         with superai.database(self.store) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 9)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 10)
             self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='active_project'").fetchone())
 
     def test_old_attempt_defaults_to_codex_but_rejects_agent_switch(self):

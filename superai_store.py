@@ -95,7 +95,7 @@ def database(path, allow_archive=False):
             raise UserError("资料库类型或版本不支持，请保留原文件；历史备份只允许查询")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if application_id == ARCHIVE_ID and allow_archive:
-            if version not in (3, 4, 5, 6, 7, 8, 9):
+            if version not in (3, 4, 5, 6, 7, 8, 9, 10):
                 raise UserError("历史备份版本不支持")
             yield db
             db.commit()
@@ -145,7 +145,16 @@ def database(path, allow_archive=False):
             db.execute("ALTER TABLE tasks ADD COLUMN dispatched_plan_version INTEGER")
             db.execute("PRAGMA user_version=9")
             version = 9
-        elif version != 9:
+        if version == 9:
+            db.execute("CREATE TABLE workstation_turns (id TEXT PRIMARY KEY, request TEXT NOT NULL, "
+                       "project TEXT REFERENCES projects(id), state TEXT NOT NULL, reply TEXT, plan TEXT, "
+                       "diagnostic TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+            db.execute("CREATE TABLE workstation_tasks (turn_id TEXT NOT NULL REFERENCES workstation_turns(id), "
+                       "task_id TEXT NOT NULL UNIQUE REFERENCES tasks(id), agent TEXT NOT NULL, "
+                       "PRIMARY KEY(turn_id,task_id))")
+            db.execute("PRAGMA user_version=10")
+            version = 10
+        if version != 10:
             raise UserError("资料库类型或版本不支持，请保留原文件")
         yield db
         db.commit()

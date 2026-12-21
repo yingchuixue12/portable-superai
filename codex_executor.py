@@ -149,6 +149,10 @@ def execute_run(path, attempt):
                            "--ephemeral", "--skip-git-repo-check", "--sandbox", policy["sandbox"], "-o", str(answer_file), "-"]
                 if "windowsSandbox" in policy:
                     command[2:2] = ["-c", "windows.sandbox=" + encode(policy["windowsSandbox"])]
+                if "responseSchema" in policy:
+                    schema_path = output_dir / "response-schema.json"
+                    atomic_json(schema_path, policy["responseSchema"])
+                    command.extend(["--output-schema", str(schema_path)])
                 events_file = output_dir / "codex-events.jsonl"
                 with events_file.open("x", encoding="utf-8") as events, \
                         (output_dir / "execution.log").open("x", encoding="utf-8") as log:
