@@ -7,7 +7,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ["superai.py", "superai_store.py", "codex_executor.py", "zcode_executor.py", "codex_history.py", "result_collection.py", "handoff.py", "mcp_server.py", "superai_ui.py",
-         "docs/SuperAI-MVP.md", "tools/accept_mvp.py"]
+         "docs/SuperAI-MVP.md", "tools/accept_mvp.py", "portable/run.sh", "portable/run.ps1", "portable/README.md"]
 
 
 def main():
