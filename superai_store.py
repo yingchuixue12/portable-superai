@@ -63,7 +63,7 @@ def database(path, allow_archive=False):
             if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
                 raise UserError("该文件已包含其他数据库，请选择独立资料库")
             db.execute(f"PRAGMA application_id={APPLICATION_ID}")
-            db.execute("PRAGMA user_version=6")
+            db.execute("PRAGMA user_version=7")
             statements = [
                 "CREATE TABLE projects (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, boundary TEXT NOT NULL, "
                 "mode TEXT NOT NULL DEFAULT 'active')",
@@ -75,7 +75,8 @@ def database(path, allow_archive=False):
                 "task TEXT NOT NULL, workspace TEXT NOT NULL, context_ids TEXT NOT NULL, prompt TEXT NOT NULL, "
                 "prompt_hash TEXT NOT NULL, state TEXT NOT NULL, answer TEXT, diagnostic TEXT, "
                 "output_dir TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, "
-                "context_selection TEXT, execution TEXT)",
+                "context_selection TEXT, execution TEXT, stop_requested TEXT, stop_reason TEXT, "
+                "stop_confirmation TEXT, stop_evidence TEXT)",
                 "CREATE TABLE revocations (message_id INTEGER PRIMARY KEY REFERENCES messages(id), "
                 "reason TEXT NOT NULL, observed_at TEXT NOT NULL)",
                 "CREATE INDEX active_workspace ON runs(workspace) WHERE state='unknown'",
@@ -86,7 +87,7 @@ def database(path, allow_archive=False):
             raise UserError("资料库类型或版本不支持，请保留原文件；历史备份只允许查询")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if application_id == ARCHIVE_ID and allow_archive:
-            if version not in (3, 4, 5, 6):
+            if version not in (3, 4, 5, 6, 7):
                 raise UserError("历史备份版本不支持")
             yield db
             db.commit()
@@ -114,7 +115,15 @@ def database(path, allow_archive=False):
             if "workspace" in run_columns:
                 db.execute("CREATE INDEX IF NOT EXISTS active_workspace ON runs(workspace) WHERE state='unknown'")
             db.execute("PRAGMA user_version=6")
-        elif version != 6:
+            version = 6
+        if version == 6:
+            existing_columns = {row[1] for row in db.execute("PRAGMA table_info(runs)")}
+            for column in ("stop_requested TEXT", "stop_reason TEXT", "stop_confirmation TEXT", "stop_evidence TEXT"):
+                if column.split()[0] not in existing_columns:
+                    db.execute(f"ALTER TABLE runs ADD COLUMN {column}")
+            db.execute("PRAGMA user_version=7")
+            version = 7
+        elif version != 7:
             raise UserError("资料库类型或版本不支持，请保留原文件")
         yield db
         db.commit()

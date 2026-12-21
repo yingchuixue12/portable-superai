@@ -17,6 +17,8 @@
 | import-map | mapping | 读取显式项目与会话映射，逐项目登记、逐会话原子导入，报告成功、去重、空会话及例外 |
 | import-codex | project，file 或 session，可重复指定 | 按文件或会话标识选择导入。同会话重复导入去重，格式错误回滚该会话，批量操作逐会话记录结果并可重试 |
 | brief | project，可选 goal-message | 返回接手摘要、目标原文来源、最近历史、待核实执行和缺失资料位置 |
+| resources | 可选 attempt | 列出执行目录、执行引用、进程是否存在、日志文件、停止事实和残留项，不删除资源 |
+| reconcile-all | 无 | 重新读取所有尝试的完成回执，返回每项当前状态，缺少完成证据的 unknown 保留 |
 | history | project，可选 contains | 返回导入原文、来源与经 SuperAI 发出的任务和结果；每条运行包含 Agent、工作目录、状态、回答、版本与原生引用 |
 | run | project、attempt、task，可选 agent、workspace、zcode-home、background、context-limit、context-id、task-id、step-id、plan-version、request | 冻结历史和实际提示词，持久预留后调用选定 CLI；相同 attempt/task 重放返回原记录 |
 | dispatch | project、Codex 与 ZCode 各自的 attempt、task、独立 workspace，可选 zcode-home | 单个请求在一个 SQLite 事务中预留两条任务，检查目录隔离后并行执行；配置或预留失败时两条一起回滚，返回两个结果 |
@@ -199,3 +201,9 @@ A1.8 使用 brief --project，支持活动项目及历史备份。返回项目�
 摘要检查当前工作目录、导入来源文件、原运行目录与执行日志引用是否仍存在，缺项携带原始位置及关联来源。history-only 项目列出源码待恢复项。工具输出和附件仍留在来源，摘要标明可导入文本范围；仅从文本消息不能确认附件已经恢复。brief 不联系模型、不派单、不变更目标和上下文。输出 currentGoal 的原文供继续派单时引用，未来计划语义与长期规则仍按各自工单演进。
 
 Windows 完整合成接手包可用 `python tools/check_mvp_package.py --handoff-output artifacts/SuperAI-MVP-Windows-handoff.zip` 构建。该命令核对当前 MVP 源码包，生成 Git bundle、交接 JSON、内容摘要与 PowerShell 指南，再在新目录从 bundle 检出并评估。先运行 build_mvp_package.py，CI 通过同一入口构建并上传此包。
+
+## 停止、资源清单和批量对账
+
+`stop --attempt ID --reason TEXT` 持久记录停止原因，并按平台执行 best-effort 进程停止。返回 `resources=retained-until-confirmed`，调用方继续把工作区视为占用。当前 Codex 能力声明为 process-stop，适配器未提供原生 cancel 证据。`confirm-stopped --attempt ID --evidence TEXT` 只有执行进程不可见且没有完成回执时才将状态转为 stopped 并释放范围。迟到完成回执拒绝写入旧尝试，旧结果和停止证据保留。
+
+停止后用 `resources` 查看执行目录、日志、execution.json、进程状态和残留文件。该命令只读，不删除文件。`reconcile-all` 逐尝试重读 completion.json，已完成和失败回执幂等应用，缺完成证据的 unknown 继续保留。更正派单必须使用新 attemptId，停止前的旧 attemptId 仍可查询，独立目录任务不受影响。

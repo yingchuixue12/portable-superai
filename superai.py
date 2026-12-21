@@ -18,7 +18,7 @@ from result_collection import collect, result_manifest
 from handoff import assess_handoff, export_handoff
 from codex_history import HistoryError, discover, read_import_mapping, read_session
 from superai_store import APPLICATION_ID, ARCHIVE_ID, UserError, database, encode, inspect, now, project_record, sync_directory
-from codex_executor import execute_run, finish_run, reconcile, launch_background
+from codex_executor import execute_run, finish_run, reconcile, launch_background, request_stop, confirm_stopped
 
 MAX_CONTEXT = 60000
 
@@ -127,7 +127,7 @@ def receive_history(path, source, project, workspace):
     with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as archive:
         archive.row_factory = sqlite3.Row
         if (archive.execute("PRAGMA application_id").fetchone()[0] != ARCHIVE_ID
-                or archive.execute("PRAGMA user_version").fetchone()[0] not in (3, 4, 5, 6)):
+                or archive.execute("PRAGMA user_version").fetchone()[0] not in (3, 4, 5, 6, 7)):
             raise UserError("来源需为受支持版本的 SuperAI history-only 备份")
         archive.execute("BEGIN")
         if archive.execute("PRAGMA quick_check").fetchone()[0] != "ok":
@@ -286,6 +286,47 @@ def project_brief(path, project, goal_message=None):
                             "retainedAtSource": ["attachment binaries", "tool outputs"]}}
 
 
+def resource_inventory(path, attempt=None):
+    with database(path, allow_archive=True) as db:
+        query = "SELECT * FROM runs ORDER BY created_at,id" if attempt is None else "SELECT * FROM runs WHERE id=?"
+        rows = db.execute(query, () if attempt is None else (attempt,)).fetchall()
+    inventory = []
+    for row in rows:
+        item = dict(row)
+        directory = Path(item["output_dir"])
+        execution = json.loads(item["execution"]) if item["execution"] else {}
+        files = []
+        if directory.is_dir():
+            files = sorted(str(file) for file in directory.iterdir() if file.is_file())
+        pid = execution.get("workerPid")
+        alive = None
+        if isinstance(pid, int) and pid > 0:
+            try:
+                if os.name == "nt":
+                    probe = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"],
+                                           capture_output=True, text=True, timeout=10)
+                    alive = str(pid) in probe.stdout
+                else:
+                    os.kill(pid, 0)
+                    alive = True
+            except (OSError, subprocess.TimeoutExpired):
+                alive = False
+        inventory.append({"attempt": item["id"], "state": item["state"], "workspace": item["workspace"],
+                          "outputDir": str(directory), "directoryExists": directory.is_dir(),
+                          "files": files, "execution": execution, "workerAlive": alive,
+                          "stopRequested": item.get("stop_requested"),
+                          "stopConfirmed": item.get("stop_confirmation"),
+                          "residual": item["state"] in ("unknown", "stopped") or bool(files)})
+    return {"format": "superai-resource-inventory-v1", "database": str(Path(path).expanduser().resolve()),
+            "attempt": attempt, "resources": inventory}
+
+
+def reconcile_all(path):
+    with database(path, allow_archive=True) as db:
+        attempts = [row[0] for row in db.execute("SELECT id FROM runs ORDER BY created_at,id")]
+    return {"format": "superai-reconcile-report-v1", "results": [reconcile(path, attempt) for attempt in attempts]}
+
+
 def choose_context(messages, task, limit, requested_ids=None):
     """Keep full history on disk and freeze a bounded, inspectable selection for each task."""
     if not 1000 <= limit <= 200000:
@@ -411,11 +452,14 @@ def history_record(db, project, contains=None):
         item = dict(row)
         selection = json.loads(item["context_selection"]) if item["context_selection"] else {}
         execution = json.loads(item["execution"]) if item["execution"] else {}
-        run_records.append({"id": item["id"], "task": item["task"], "workspace": item["workspace"],
+        run_record = {"id": item["id"], "task": item["task"], "workspace": item["workspace"],
                             "agent": selection.get("agent", "codex"), "state": item["state"],
                             "answer": item["answer"], "nativeRef": execution.get("nativeRef"),
-                            "adapterVersion": execution.get("adapterVersion"),
-                            "updated_at": item["updated_at"]})
+                            "adapterVersion": execution.get("adapterVersion"), "updated_at": item["updated_at"]}
+        if any(item.get(key) for key in ("stop_requested", "stop_reason", "stop_confirmation", "stop_evidence")):
+            run_record.update({"stopRequested": item.get("stop_requested"), "stopReason": item.get("stop_reason"),
+                               "stopConfirmation": item.get("stop_confirmation"), "stopEvidence": item.get("stop_evidence")})
+        run_records.append(run_record)
     return {"project": project, "messages": [{**dict(row), "revocation": withdrawn.get(row["id"])} for row in rows
             if contains is None or contains.casefold() in row["text"].casefold()],
             "runs": run_records}
@@ -752,6 +796,12 @@ def main(arguments=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("projects")
     commands.add_parser("doctor")
+    command = commands.add_parser("stop")
+    command.add_argument("--attempt", type=identifier, required=True)
+    command.add_argument("--reason", required=True)
+    command = commands.add_parser("confirm-stopped")
+    command.add_argument("--attempt", type=identifier, required=True)
+    command.add_argument("--evidence", required=True)
     command = commands.add_parser("handoff-export")
     command.add_argument("--attempt", type=identifier, required=True)
     command.add_argument("--collection", type=Path, required=True)
@@ -813,6 +863,9 @@ def main(arguments=None):
     command = commands.add_parser("brief")
     command.add_argument("--project", type=identifier, required=True)
     command.add_argument("--goal-message", type=int)
+    command = commands.add_parser("resources")
+    command.add_argument("--attempt", type=identifier)
+    commands.add_parser("reconcile-all")
     command = commands.add_parser("history")
     command.add_argument("--project", type=identifier, required=True)
     command.add_argument("--contains")
@@ -850,6 +903,10 @@ def main(arguments=None):
             return chat(args.database, args.project)
         if args.command == "doctor":
             result = doctor(args.database)
+        elif args.command == "stop":
+            result = request_stop(args.database, args.attempt, args.reason)
+        elif args.command == "confirm-stopped":
+            result = confirm_stopped(args.database, args.attempt, args.evidence)
         elif args.command == "handoff-export":
             result = export_handoff(args.database, args.attempt, args.collection, args.output, args.boundary,
                                     args.commit, args.target_ref, args.next_step, args.file, args.required_entry)
@@ -888,6 +945,10 @@ def main(arguments=None):
             result = revoke(args.database, args.project, args.message, args.reason)
         elif args.command == "brief":
             result = project_brief(args.database, args.project, args.goal_message)
+        elif args.command == "resources":
+            result = resource_inventory(args.database, args.attempt)
+        elif args.command == "reconcile-all":
+            result = reconcile_all(args.database)
         elif args.command == "history":
             result = history(args.database, args.project, args.contains)
         elif args.command == "run":

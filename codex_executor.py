@@ -35,6 +35,8 @@ def finish_run(path, attempt, receipt):
             raise UserError("完成回执缺少执行诊断")
         if receipt.get("answerHash") != hashlib.sha256((answer or "").encode()).hexdigest():
             raise UserError("完成回执校验失败")
+        if row["state"] == "stopped":
+            raise UserError("已停止尝试拒绝迟到完成回执")
         if row["state"] != "unknown":
             if row["state"] != receipt["state"] or row["answer"] != answer:
                 raise UserError("终态回执冲突")
@@ -183,6 +185,70 @@ def reconcile(path, attempt, resume_unstarted=False):
     elif resume_unstarted:
         return execute_run(path, attempt)
     return inspect(path, attempt)
+
+
+def request_stop(path, attempt, reason):
+    if not reason.strip():
+        raise UserError("停止原因不能为空")
+    record = inspect(path, attempt)
+    if record["state"] in ("completed", "failed", "stopped"):
+        raise UserError("终态尝试不能请求停止")
+    requested = record.get("stop_requested")
+    if requested and record.get("stop_reason") != reason:
+        raise UserError("该尝试已有不同的停止原因")
+    execution = record.get("execution") or {}
+    pid = execution.get("workerPid")
+    method = "none"
+    requested_at = requested or now()
+    if isinstance(pid, int) and pid > 0:
+        try:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(pid), "/T"], check=False, capture_output=True, timeout=10)
+                method = "taskkill"
+            else:
+                os.kill(pid, 15)
+                method = "SIGTERM"
+        except (OSError, subprocess.TimeoutExpired):
+            method = "unavailable"
+    with database(path) as db:
+        db.execute("UPDATE runs SET stop_requested=?,stop_reason=?,updated_at=? WHERE id=?",
+                   (requested_at, reason, now(), attempt))
+    return {"attempt": attempt, "state": record["state"], "stopRequested": requested_at,
+            "reason": reason, "cancelCapability": "process-stop", "stopMethod": method,
+            "resources": "retained-until-confirmed"}
+
+
+def confirm_stopped(path, attempt, evidence):
+    if not evidence.strip():
+        raise UserError("停止确认证据不能为空")
+    record = inspect(path, attempt)
+    if not record.get("stop_requested"):
+        raise UserError("该尝试没有停止请求")
+    if record["state"] in ("completed", "failed"):
+        raise UserError("尝试已有终态，不能改写为 stopped")
+    execution = record.get("execution") or {}
+    pid = execution.get("workerPid")
+    if isinstance(pid, int) and pid > 0:
+        try:
+            if os.name == "nt":
+                probe = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, timeout=10)
+                alive = str(pid) in probe.stdout
+            else:
+                os.kill(pid, 0)
+                alive = True
+        except (OSError, subprocess.TimeoutExpired):
+            alive = False
+        if alive:
+            raise UserError("仍能观察到执行进程，暂不能确认停止")
+    output_dir = Path(record["output_dir"])
+    if (output_dir / "completion.json").exists():
+        raise UserError("已存在完成回执，请先对账原尝试")
+    confirmed_at = now()
+    with database(path) as db:
+        db.execute("UPDATE runs SET state='stopped',stop_confirmation=?,stop_evidence=?,updated_at=? WHERE id=?",
+                   (confirmed_at, evidence, confirmed_at, attempt))
+    return {"attempt": attempt, "state": "stopped", "stopRequested": record["stop_requested"],
+            "stopConfirmed": confirmed_at, "evidence": evidence, "resources": "released"}
 
 
 
