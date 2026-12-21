@@ -133,8 +133,16 @@ def dispatch(path, session_id, agent='auto', workspace=None):
 def _execute(path, session_id, attempt, project, request, agent, workspace, plan_version):
     import superai
     try:
-        result = superai.run(path, project, attempt, request, agent=agent, workspace=workspace,
-                             task_id=session_id, step_id='execute', plan_version=str(plan_version))
+        with database(path) as db:
+            history_chat = db.execute('SELECT mode FROM projects WHERE id=?', (project,)).fetchone()[0] == 'history-only'
+        task = (f"You are the {agent} execution assistant called by SuperAI. Your final answer appears "
+                "as an assistant execution result in the user's conversation. SuperAI's routing, dispatch, "
+                "execution failure and collection notices appear separately as system messages. "
+                "Those UI system notices are outside the imported Codex chat history. "
+                "Answer the current user request in the user's language.\n\n" + request)
+        result = superai.run(path, project, attempt, task, agent=agent, workspace=workspace,
+                             task_id=session_id, step_id='execute', plan_version=str(plan_version),
+                             original_request=request, history_chat=history_chat)
         if result['state'] == 'completed':
             kind = 'agent-result'
             body = result['answer']

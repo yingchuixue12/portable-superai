@@ -49,4 +49,31 @@ class TaskBoardTests(unittest.TestCase):
   self.assertEqual(imported['status'],'history')
   self.assertEqual([event['actor'] for event in imported['events']],['user','assistant'])
   self.assertIn('rollout.jsonl:2',imported['events'][0]['reference'])
+ def test_history_only_session_can_chat_without_activating_source_project(self):
+  import subprocess
+  from superai_store import database
+  with database(self.db) as db:
+   db.execute("UPDATE projects SET mode='history-only' WHERE id='demo'")
+  superai.note(self.db, 'demo', 'chat-context', 'Remember the synthetic label ORCHID.')
+  prompts = []
+  def external(command, **kwargs):
+   prompts.append(kwargs['input'])
+   self.assertNotEqual(Path(kwargs['cwd']), self.ws)
+   self.assertIn('.conversations', str(kwargs['cwd']))
+   Path(command[command.index('-o') + 1]).write_text('ORCHID', encoding='utf-8')
+   return subprocess.CompletedProcess(command, 0)
+  current = task_board.create_session(self.db, 'demo', '历史问答', 'What label did I ask you to remember?')
+  with patch.object(superai.shutil, 'which', return_value='codex'), patch.object(superai.subprocess, 'run', side_effect=external):
+   task_board.dispatch(self.db, current['id'], 'codex')['future'].result(timeout=5)
+  result = task_board.get_session(self.db, current['id'])
+  self.assertEqual(result['status'], 'completed')
+  self.assertEqual(result['events'][-2]['body'], 'ORCHID')
+  self.assertIn('ORCHID', prompts[0])
+  self.assertIn('isolated chat workspace', prompts[0])
+  self.assertIn('appear separately as system messages', prompts[0])
+  run_record = superai.inspect(self.db, 'run-' + current['id'].removeprefix('session-') + '-1')
+  self.assertEqual(run_record['context_selection']['intent']['originalRequest'], current['request'])
+  self.assertEqual(superai.projects(self.db)['projects'][0]['mode'], 'history-only')
+  with self.assertRaisesRegex(superai.UserError, '仅保存会话历史'):
+   superai.run(self.db, 'demo', 'ordinary-code-task', 'Read source files')
 if __name__=='__main__':unittest.main()

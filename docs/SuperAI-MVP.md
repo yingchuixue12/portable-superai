@@ -232,6 +232,10 @@ SuperAI 会话是任务和事件的可视主轴。导入的 Codex 原始会话�
 
 图形界面使用同一任务用例，左侧按项目和会话索引，中央按时间线显示谁说了什么、SuperAI 作了什么安排、Agent 实际回了什么，右侧汇总阶段。用户只向 SuperAI 发消息，执行端选择由 SuperAI 完成。MCP 也暴露相同的 start_session、send_message、dispatch_session、sessions 工具。
 
+输入框采用 Enter 发送、Shift+Enter 换行，输入法组词期间保留回车选词行为。执行期间显示正在回复并阻止重复发送，提交错误显示在输入框旁。助手回复与系统事件分别标明来源，错误原文、执行引用及收取摘要默认折叠在技术详情中。
+
+会话派单支持历史项目问答，通过显式 historyChat 意图调用原派单用例，在资料库旁的 `.conversations` 独立会话目录运行，使用该项目的历史上下文。项目继续保留 history-only 归档状态，常规源码任务沿用源码目录检查。每次问答仍保存快照、执行引用、回答与收取回执。真实 Codex 的隔离合成问答已返回历史中的验证词，补充回归覆盖历史问答和常规源码任务的各自入口。
+
 ## 发行介质的免预装运行时
 
 `tools/build_portable.py` 在目标 OS 上用 PyInstaller 打包 Python 运行时、UI、CLI、MCP 和标准库。GitHub Actions 分别生成 Windows x64 与 Linux x64 zip。Windows 双击 portable/run.cmd，Ubuntu 运行 portable/run.sh，程序将 SQLite 放在 U 盘 data/personal.db。构建验收会暂时把 PATH 限制为仅应用目录，启动 UI、查询空项目并调用 MCP initialize，确认运行不依赖目标机 Python。Codex/ZCode 是可选执行工具，缺少时会话仍可规划、显示和保存。\n
