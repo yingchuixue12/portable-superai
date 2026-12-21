@@ -228,3 +228,21 @@ CI 50620461501 的 Ubuntu 和 Windows 均通过，覆盖收取输出路径稳定
 A4.4 真实 Codex 复演使用独立合成检出与临时会话。A 的合成回答携带 COUNT=21，B 核对 values.txt 和交接文本后回答 COUNT=22。B 的收取回执保留回答和固定交接摘要，运行记录含原生 threadId。
 
 远端源码提交 bfe7559 的 CI 50621115802 在 Ubuntu 和 Windows 均通过。本地 Windows 验收包为 artifacts/SuperAI-MVP-Windows-handoff.zip，含独立启动和失败取证说明。脱离原机合成夹具后，在 Ubuntu 重新解压、检出并评估得到 ready。物理介质及 Windows 真实模型验收仍归 A5。
+
+### Windows 真机 SSH 验收
+
+Windows 10 22H2（19045），Python 3.11.13，Git 2.51.1.windows.1。使用用户目录下独立合成工作区，传输后核对验收包 SHA-256。PowerShell 解包并从 Git bundle 检出到含空格路径。来源库未随包传输。
+
+| 场景 | 状态 | 退出码 | 单次耗时 |
+| --- | --- | --- | --- |
+| 正常交接 | ready | 0 | 490 ms |
+| 修改必需文件 | blocked，报告本地改动和文件字节不匹配 | 1 | 262 ms |
+| 原字节恢复 | ready，评估摘要与首次一致 | 0 | 252 ms |
+
+通过独立 CLI 进程写入、回读中文笔记，创建备份并从备份回读，文本一致。Python 通过 python 入口可用，py 启动器指向失效的 Python 3.9。系统安装了 Codex 桌面应用，SSH 会话的 PATH 无 Codex CLI，应用包内的可执行文件从该会话启动时被 Windows 拒绝访问。真实 B 派单以及物理介质验收仍待完成，A5 暂不增加完成项。
+
+Windows 后续已在验收目录安装官方独立 Codex CLI 0.179.0，进程级 PATH 可由 SuperAI 找到。真实 handoff-run 成功启动并取得原生线程引用，约 22.3 秒后以 failed 终止，模型端返回 HTTP 401。现有凭据未通过认证，真实回答验收仍待有效个人登录。运行证据留在 Windows 独立验收目录。
+
+Windows 真实 B 后续已通过。按用户约定统一使用 gpt-6.1-sol、low 推理强度及 catbee 中转，新凭据仅写入临时 CODEX_HOME，试验结束清理。临时配置显式设置 approval_policy=never 和 Windows unelevated 只读沙箱后，读取 values.txt 的命令成功，B 于 85.58 秒返回 COUNT=22。任务重放、answer/execution 收取及收取重放全部通过，工作树干净，文件摘要保持。脱敏证据保存在 artifacts/windows-live-61sol.json。此前模型返回无法读取的回答时，CLI 仍退出成功，completed 表示执行返回，任务目标另外按文件读取证据和预期回答验收。Windows 桌面版全局配置沿用原值，本次按独立验收配置调用。
+
+本次 B 的前两次子命令以 -1073741502 失败，随后只读命令执行成功并读取 COUNT=21，最终回答 COUNT=22。命令启动兼容问题保留为待改进项，成功回答和工具证据分别核对。后续本项目模型验收遵循用户指定的 gpt-6.1-sol、low/medium 范围。
