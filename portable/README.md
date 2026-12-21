@@ -20,7 +20,7 @@
 .\portable\run.ps1 cli brief --project demo
 ```
 
-脚本只绑定本机回环地址。它不会把公司资料、凭据或模型配置复制进公开包。Codex 可在机器上单独安装，或由 `SUPERAI_PYTHON` 指向该机的 Python 3.11+。如果机器无法联网，离线能力仍然可用，真实模型任务等网络和 Codex 恢复后再重试。
+脚本只绑定本机回环地址。它不会把公司资料、凭据或模型配置复制进公开包。Codex 可在机器上单独安装，或由 `SUPERAI_PYTHON` 指向该机的 正式 portable zip 自带 Python 运行时，不需要目标机预装 Python；源码验收包中的脚本会回退到系统 Python。如果机器无法联网，离线能力仍然可用，真实模型任务等网络和 Codex 恢复后再重试。
 
 ## 资料库迁移
 

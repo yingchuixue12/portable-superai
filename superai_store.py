@@ -63,7 +63,7 @@ def database(path, allow_archive=False):
             if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
                 raise UserError("该文件已包含其他数据库，请选择独立资料库")
             db.execute(f"PRAGMA application_id={APPLICATION_ID}")
-            db.execute("PRAGMA user_version=7")
+            db.execute("PRAGMA user_version=9")
             statements = [
                 "CREATE TABLE projects (id TEXT PRIMARY KEY, workspace TEXT NOT NULL, boundary TEXT NOT NULL, "
                 "mode TEXT NOT NULL DEFAULT 'active')",
@@ -79,6 +79,14 @@ def database(path, allow_archive=False):
                 "stop_confirmation TEXT, stop_evidence TEXT)",
                 "CREATE TABLE revocations (message_id INTEGER PRIMARY KEY REFERENCES messages(id), "
                 "reason TEXT NOT NULL, observed_at TEXT NOT NULL)",
+                "CREATE TABLE tasks (id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), "
+                "title TEXT NOT NULL, request TEXT NOT NULL, status TEXT NOT NULL, plan_version INTEGER NOT NULL, "
+                "dispatched_plan_version INTEGER, "
+                "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+                "CREATE TABLE task_events (id INTEGER PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id), "
+                "kind TEXT NOT NULL, actor TEXT NOT NULL, agent TEXT, body TEXT NOT NULL, reference TEXT, "
+                "observed_at TEXT NOT NULL)",
+                "CREATE INDEX task_events_order ON task_events(task_id,id)",
                 "CREATE INDEX active_workspace ON runs(workspace) WHERE state='unknown'",
             ]
             for statement in statements:
@@ -87,7 +95,7 @@ def database(path, allow_archive=False):
             raise UserError("资料库类型或版本不支持，请保留原文件；历史备份只允许查询")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         if application_id == ARCHIVE_ID and allow_archive:
-            if version not in (3, 4, 5, 6, 7):
+            if version not in (3, 4, 5, 6, 7, 8, 9):
                 raise UserError("历史备份版本不支持")
             yield db
             db.commit()
@@ -123,7 +131,21 @@ def database(path, allow_archive=False):
                     db.execute(f"ALTER TABLE runs ADD COLUMN {column}")
             db.execute("PRAGMA user_version=7")
             version = 7
-        elif version != 7:
+        if version == 7:
+            db.execute("CREATE TABLE tasks (id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), "
+                       "title TEXT NOT NULL, request TEXT NOT NULL, status TEXT NOT NULL, plan_version INTEGER NOT NULL, "
+                       "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)")
+            db.execute("CREATE TABLE task_events (id INTEGER PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id), "
+                       "kind TEXT NOT NULL, actor TEXT NOT NULL, agent TEXT, body TEXT NOT NULL, reference TEXT, "
+                       "observed_at TEXT NOT NULL)")
+            db.execute("CREATE INDEX task_events_order ON task_events(task_id,id)")
+            db.execute("PRAGMA user_version=8")
+            version = 8
+        if version == 8:
+            db.execute("ALTER TABLE tasks ADD COLUMN dispatched_plan_version INTEGER")
+            db.execute("PRAGMA user_version=9")
+            version = 9
+        elif version != 9:
             raise UserError("资料库类型或版本不支持，请保留原文件")
         yield db
         db.commit()
