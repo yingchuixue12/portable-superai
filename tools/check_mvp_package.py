@@ -44,6 +44,10 @@ def main():
                                         "payload": {"type": "user_message", "message": "中文上下文可回读"}},
                                        ensure_ascii=False) + "\n", encoding="utf-8")
         database = directory / "context.db"
+        mapping = directory / "mapping.json"
+        mapping.write_text(json.dumps({"format": "superai-import-map-v1", "boundary": "personal",
+            "projects": [{"project": "demo", "workspace": str(workspace), "sessions": [
+                {"sessionId": "synthetic-package", "files": [str(source)]}]}]}), encoding="utf-8")
 
         def call(*arguments):
             result = subprocess.run([sys.executable, str(code / "superai.py"), "--database", str(database),
@@ -58,6 +62,9 @@ def main():
         messages = call("history", "--project", "demo", "--contains", "中文")["messages"]
         if len(messages) != 1 or messages[0]["text"] != "中文上下文可回读":
             raise SystemExit("Packaged history did not round-trip Unicode")
+        report = call("import-map", "--mapping", str(mapping))
+        if report["results"][0]["sessions"][0]["status"] != "existing":
+            raise SystemExit("Packaged mapping import replay did not reuse the source")
         seed = """
 import hashlib
 from pathlib import Path

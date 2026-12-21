@@ -151,3 +151,14 @@ python superai.py --database receiver.db collect --attempt B --output B.json --b
 Windows 10 22H2 已验证独立接手、C 到 D 盘迁移、中文历史、真实 Codex 文件读取及结果收取。需要独立 Codex CLI 可执行文件所在目录出现在当前进程 PATH。桌面应用存在时，SSH 会话仍可能找不到 CLI。可用 `python superai.py doctor` 检查入口、版本和执行策略。模型提供方使用当前 CODEX_HOME 的配置，密钥保存在该机器的私有配置中。
 
 正式适配器保存并使用 approval_policy=never、read-only，以及 Windows unelevated 沙箱。非交互执行不等待人工审批。部分 SSH 环境启动 PowerShell 会返回 0xC0000142，合成只读任务可以明确使用 `cmd.exe /d /c type values.txt`。工具命令失败会留在 codex-events.jsonl 和 execution.log，completed 表示执行器成功返回文本，业务目标需要另行核对。当前模型验收使用 gpt-6.2-sol，强度为 low 或 medium。
+
+
+## 批量导入已有会话
+
+将项目归属和来源选择写入显式映射 JSON，结构见 docs/SuperAI-MVP.md 中的“显式批量历史导入”。每份映射对应一个归属和一个资料库。可用以下命令执行，重试沿用同一映射。
+
+```sh
+python superai.py --database personal.db import-map --mapping personal-import.json
+```
+
+命令输出逐项目及逐会话结果，保留实际来源文件定位，损坏会话报错时其他已完成会话仍可查询。部分失败退出 1，修复来源后再次执行即可。无源码目录的项目可声明 historyOnly=true，接收后可以查历史，恢复源码并显式迁移目录后再派单。附件二进制及工具输出保存在原来源，文本导入报告会说明处理范围。
