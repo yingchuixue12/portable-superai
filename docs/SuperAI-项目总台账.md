@@ -280,3 +280,9 @@ Windows 实盘接续进一步通过真实 B。首个尝试读取失败但返回�
 ### A7 日常入口验收
 
 overview、brief、history 检索、doctor、note/revoke 和完整物理往返已贯穿验证。新增 mcp_server.py 的 stdio JSON-RPC 只读工具集，initialize、tools/list、tools/call 复用 CLI 用例，中文历史和错误响应通过测试。A7 六项计入完成。A2 结果清单、收取及故障恢复的 MVP 产品入口和物理介质证据已齐，A2 三项计入完成。当前 48/49，唯一未完成为 A3.3 的真实 ZCode/GLM 额度接入。
+
+### A7 与最终 CI
+
+新增 overview 汇总入口和 mcp_server.py。MCP 采用 UTF-8 stdio JSON-RPC，Windows 端修复后与 Ubuntu 一起通过 Actions 50768641208。当前 113 项单元测试、14 个合同 API/33 个示例、22 份文档链接检查和独立包检查全部通过。公开个人分支已同步到远端。
+
+49 项中仍有 1 项受外部条件阻塞。A3.3 的 ZCode 适配器已有 Ubuntu bubblewrap 和模拟 provider 合成通过，真实 ZCode/GLM 账号调用需要个人可用额度。公司额度和公司项目没有接入个人 SuperAI，因此该项保持未验收。
