@@ -34,10 +34,6 @@ jobs:
         run: python tools/build_portable.py
       - name: Verify standalone MVP package
         run: python tools/check_mvp_package.py --handoff-output artifacts/SuperAI-MVP-Windows-handoff.zip
-      - name: Install standalone application builder
-        run: python -m pip install -r requirements-build.txt
-      - name: Build self-contained USB application
-        run: python tools/build_portable.py
       - name: Build synthetic Windows receiver package
         run: python tools/build_acceptance_package.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

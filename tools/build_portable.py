@@ -79,7 +79,11 @@ def main():
         if not database.is_file():
             raise SystemExit('Portable application did not create its database')
     finally:
-        process.terminate()
+        if system == 'windows':
+            subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'],
+                           capture_output=True, check=False, timeout=10)
+        else:
+            process.terminate()
         process.wait(timeout=10)
     database.unlink(missing_ok=True)
     files = sorted(path for path in stage.rglob('*') if path.is_file())
