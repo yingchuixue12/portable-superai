@@ -1,5 +1,6 @@
 """Verify package contents against source and exercise its actual CLI after extraction."""
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +12,7 @@ import zipfile
 from build_mvp_package import FILES, ROOT
 
 
-def main():
+def main(handoff_output=None):
     archive = ROOT / "artifacts/SuperAI-MVP.zip"
     expected = {name: (ROOT / name).read_bytes() for name in FILES}
     expected["README.md"] = (ROOT / "docs/SuperAI-MVP接手指南.md").read_bytes()
@@ -69,6 +70,7 @@ def main():
         if brief["currentGoal"]["text"] != messages[0]["text"]:
             raise SystemExit("Packaged project brief did not preserve the source goal")
         seed = """
+import argparse
 import hashlib
 from pathlib import Path
 import sys
@@ -79,7 +81,7 @@ store = Path(sys.argv[2])
 with patch.object(superai.shutil, 'which', return_value='codex'):
     superai.prepare_run(store, 'demo', 'packaged-result', 'Synthetic packaged result')
 record = superai.inspect(store, 'packaged-result')
-answer = 'PACKAGED_COLLECTION_OK 中文'
+answer = 'COUNT=21'
 superai.finish_run(store, 'packaged-result', {
     'attempt': 'packaged-result', 'promptHash': record['prompt_hash'], 'state': 'completed',
     'answer': answer, 'answerHash': hashlib.sha256(answer.encode()).hexdigest(),
@@ -92,7 +94,7 @@ superai.finish_run(store, 'packaged-result', {
         arguments = ("collect", "--attempt", "packaged-result", "--output", str(collected),
                      "--boundary", "personal", "--entry", "answer")
         receipt = call(*arguments)
-        if receipt["receipt"]["entries"][0]["text"] != "PACKAGED_COLLECTION_OK 中文":
+        if receipt["receipt"]["entries"][0]["text"] != "COUNT=21":
             raise SystemExit("Packaged collection did not preserve the selected answer")
         if call(*arguments) != receipt:
             raise SystemExit("Packaged collection replay changed the receipt")
@@ -117,8 +119,37 @@ superai.finish_run(store, 'packaged-result', {
                      "--plan-version", "1", "--step-id", "B")
         if check["status"] != "ready" or database.exists():
             raise SystemExit("Packaged handoff could not be assessed without the source database")
+        if handoff_output is not None:
+            bundle = directory / "project.bundle"
+            git("bundle", "create", str(bundle), "refs/heads/main")
+            guide = ROOT / "docs/SuperAI-Windows接手验收.md"
+            contents = {"SuperAI-MVP.zip": archive.read_bytes(), "handoff.json": handoff.read_bytes(),
+                        "project.bundle": bundle.read_bytes(), "README.md": guide.read_bytes()}
+            # Recheck the self-contained fixture from its bundle, outside the original checkout.
+            receiver = directory / "new receiver"
+            subprocess.run(["git", "-c", "core.autocrlf=false", "clone", "--branch", "main",
+                            str(bundle), str(receiver)], check=True, capture_output=True, timeout=20)
+            independent = call("handoff-assess", "--handoff", str(handoff), "--workspace", str(receiver),
+                               "--plan-version", "1", "--step-id", "B")
+            if independent["status"] != "ready":
+                raise SystemExit("Bundled checkout did not satisfy the handoff")
+            output = Path(handoff_output).resolve()
+            output.parent.mkdir(parents=True, exist_ok=True)
+            manifest = {name: hashlib.sha256(data).hexdigest() for name, data in contents.items()}
+            with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as package:
+                for name, data in contents.items():
+                    package.writestr(name, data)
+                package.writestr("MANIFEST.json", json.dumps({"format": 1, "files": manifest}, indent=2))
+            with zipfile.ZipFile(output) as package:
+                if package.testzip() is not None:
+                    raise SystemExit("Handoff package integrity check failed")
+            digest = hashlib.sha256(output.read_bytes()).hexdigest()
+            output.with_suffix(".sha256").write_text(f"{digest}  {output.name}\n", encoding="utf-8")
+            print(f"Built {output.name}, SHA256 {digest}")
     print("Verified standalone CLI, Unicode history, collection replay and source-independent handoff.")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--handoff-output", type=Path)
+    main(parser.parse_args().handoff_output)
