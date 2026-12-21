@@ -162,3 +162,20 @@ python superai.py --database personal.db import-map --mapping personal-import.js
 ```
 
 命令输出逐项目及逐会话结果，保留实际来源文件定位，损坏会话报错时其他已完成会话仍可查询。部分失败退出 1，修复来源后再次执行即可。无源码目录的项目可声明 historyOnly=true，接收后可以查历史，恢复源码并显式迁移目录后再派单。附件二进制及工具输出保存在原来源，文本导入报告会说明处理范围。
+
+
+## 接手时查目标和缺失资料
+
+先读取项目摘要，核对最近要求、来源、执行状态和资料位置。
+
+```sh
+python superai.py --database personal.db brief --project demo
+```
+
+未选择目标时，latestRequest 保存最近要求，currentGoal 为空。确认一条用户消息代表本次目标后，将它的消息 ID 传入 goal-message。
+
+```sh
+python superai.py --database personal.db brief --project demo --goal-message 1
+```
+
+返回的目标原文带有会话来源和行号，未知执行及本机无法读取的原始文件、日志位置逐项列出。消息 ID 只在该资料库内使用，换机接收后按新库摘要重新选择。摘要也可以查询 history-only 备份。

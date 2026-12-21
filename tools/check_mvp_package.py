@@ -65,6 +65,9 @@ def main():
         report = call("import-map", "--mapping", str(mapping))
         if report["results"][0]["sessions"][0]["status"] != "existing":
             raise SystemExit("Packaged mapping import replay did not reuse the source")
+        brief = call("brief", "--project", "demo", "--goal-message", str(messages[0]["id"]))
+        if brief["currentGoal"]["text"] != messages[0]["text"]:
+            raise SystemExit("Packaged project brief did not preserve the source goal")
         seed = """
 import hashlib
 from pathlib import Path

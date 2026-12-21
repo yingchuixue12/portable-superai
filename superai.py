@@ -241,6 +241,51 @@ def projects(path):
     return {"projects": [dict(row) for row in rows]}
 
 
+def project_brief(path, project, goal_message=None):
+    with database(path, allow_archive=True) as db:
+        record = history_record(db, project)
+        info = project_record(db, project)
+        sessions = [row[0] for row in db.execute("SELECT id FROM sessions WHERE project=? ORDER BY id", (project,))]
+        runs = [dict(row) for row in db.execute("SELECT id,state,workspace,output_dir FROM runs "
+                                               "WHERE project=? ORDER BY created_at,id", (project,))]
+    messages = record["messages"]
+    active_requests = [message for message in messages if message["role"] == "user" and not message["revocation"]]
+    selected = next((message for message in active_requests if message["id"] == goal_message), None)
+    if goal_message is not None and selected is None:
+        raise UserError("目标须选择本项目未撤回的用户消息")
+    missing = []
+    if info["mode"] == "history-only" or not Path(info["workspace"]).is_dir():
+        missing.append({"kind": "workspace", "path": info["workspace"], "source": project,
+                        "reason": "项目源码待恢复或工作目录不存在"})
+    sources = {}
+    for message in messages:
+        if message["source_file"]:
+            sources.setdefault(message["source_file"], []).append(message["id"])
+    for file, message_ids in sources.items():
+        if not Path(file).is_file():
+            missing.append({"kind": "import-source", "path": file, "messageIds": message_ids,
+                            "reason": "原始会话文件在本机不可读，已导入文本仍可查询"})
+    for run in runs:
+        directory = Path(run["output_dir"])
+        if not directory.is_dir():
+            missing.append({"kind": "execution-directory", "path": str(directory), "attempt": run["id"],
+                            "reason": "原机执行目录在本机不可读"})
+        elif not (directory / "execution.json").is_file():
+            missing.append({"kind": "execution-reference", "path": str(directory / "execution.json"),
+                            "attempt": run["id"], "reason": "执行引用尚不可核对"})
+    pending = []
+    if selected is None:
+        pending.append({"kind": "goal", "reason": "当前目标尚待显式选择，latestRequest 为最近要求原文"})
+    pending.extend({"kind": "execution", "attempt": run["id"], "workspace": run["workspace"],
+                    "reason": "执行状态 unknown，请按原尝试对账"} for run in runs if run["state"] == "unknown")
+    return {"format": "superai-project-brief-v1", "project": info, "messageCount": len(messages),
+            "sessions": sessions, "recentMessages": messages[-6:], "currentGoal": selected,
+            "latestRequest": active_requests[-1] if active_requests else None,
+            "runs": record["runs"], "pendingChecks": pending, "missingResources": missing,
+            "sourceScope": {"available": "imported user and assistant final text",
+                            "retainedAtSource": ["attachment binaries", "tool outputs"]}}
+
+
 def choose_context(messages, task, limit, requested_ids=None):
     """Keep full history on disk and freeze a bounded, inspectable selection for each task."""
     if not 1000 <= limit <= 200000:
@@ -352,10 +397,15 @@ def revoke(path, project, message_id, reason):
 
 def history(path, project, contains=None):
     with database(path, allow_archive=True) as db:
-        project_record(db, project)
-        rows = db.execute("SELECT * FROM messages WHERE project=? ORDER BY id", (project,)).fetchall()
-        runs = db.execute("SELECT * FROM runs WHERE project=? ORDER BY created_at,id", (project,)).fetchall()
-        withdrawn = revocations(db)
+        return history_record(db, project, contains)
+
+
+def history_record(db, project, contains=None):
+    """Read history within the caller's transaction for a consistent project view."""
+    project_record(db, project)
+    rows = db.execute("SELECT * FROM messages WHERE project=? ORDER BY id", (project,)).fetchall()
+    runs = db.execute("SELECT * FROM runs WHERE project=? ORDER BY created_at,id", (project,)).fetchall()
+    withdrawn = revocations(db)
     run_records = []
     for row in runs:
         item = dict(row)
@@ -760,6 +810,9 @@ def main(arguments=None):
     command.add_argument("--project", type=identifier, required=True)
     command.add_argument("--message", type=int, required=True)
     command.add_argument("--reason", required=True)
+    command = commands.add_parser("brief")
+    command.add_argument("--project", type=identifier, required=True)
+    command.add_argument("--goal-message", type=int)
     command = commands.add_parser("history")
     command.add_argument("--project", type=identifier, required=True)
     command.add_argument("--contains")
@@ -833,6 +886,8 @@ def main(arguments=None):
             result = note(args.database, args.project, args.id, args.text)
         elif args.command == "revoke":
             result = revoke(args.database, args.project, args.message, args.reason)
+        elif args.command == "brief":
+            result = project_brief(args.database, args.project, args.goal_message)
         elif args.command == "history":
             result = history(args.database, args.project, args.contains)
         elif args.command == "run":
