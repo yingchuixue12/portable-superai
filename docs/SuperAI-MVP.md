@@ -16,6 +16,7 @@
 | codex-sessions | codex-home，可选 cwd-contains | 按元数据盘点活动、归档及分段来源，返回会话、文件和读取失败清单 |
 | import-map | mapping | 读取显式项目与会话映射，逐项目登记、逐会话原子导入，报告成功、去重、空会话及例外 |
 | import-codex | project，file 或 session，可重复指定 | 按文件或会话标识选择导入。同会话重复导入去重，格式错误回滚该会话，批量操作逐会话记录结果并可重试 |
+| brief | project，可选 goal-message | 返回接手摘要、目标原文来源、最近历史、待核实执行和缺失资料位置 |
 | history | project，可选 contains | 返回导入原文、来源与经 SuperAI 发出的任务和结果；每条运行包含 Agent、工作目录、状态、回答、版本与原生引用 |
 | run | project、attempt、task，可选 agent、workspace、zcode-home、background、context-limit、context-id、task-id、step-id、plan-version、request | 冻结历史和实际提示词，持久预留后调用选定 CLI；相同 attempt/task 重放返回原记录 |
 | dispatch | project、Codex 与 ZCode 各自的 attempt、task、独立 workspace，可选 zcode-home | 单个请求在一个 SQLite 事务中预留两条任务，检查目录隔离后并行执行；配置或预留失败时两条一起回滚，返回两个结果 |
@@ -189,3 +190,10 @@ A1.4 使用 `import-map --mapping <JSON>`，映射格式为 superai-import-map-v
   ]
 }
 ```
+
+
+## 项目接手摘要
+
+A1.8 使用 brief --project，支持活动项目及历史备份。返回项目归属、当前目录、消息及会话数、最近 6 条消息、最近要求、目标原文、未知执行及缺失资源列表。每条文本保留 messageId、role、source、source_file 和 source_line，撤回状态随历史展示。当前目标由调用方显式传入 goal-message 选择一条有效用户消息，助手回答、其他项目消息和已撤回内容不能选为目标。未选择时 currentGoal 为空，latestRequest 作为最近可查要求返回，并在 pendingChecks 中标明目标尚待确认。
+
+摘要检查当前工作目录、导入来源文件、原运行目录与执行日志引用是否仍存在，缺项携带原始位置及关联来源。history-only 项目列出源码待恢复项。工具输出和附件仍留在来源，摘要标明可导入文本范围；仅从文本消息不能确认附件已经恢复。brief 不联系模型、不派单、不变更目标和上下文。输出 currentGoal 的原文供继续派单时引用，未来计划语义与长期规则仍按各自工单演进。
