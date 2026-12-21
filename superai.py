@@ -127,7 +127,7 @@ def receive_history(path, source, project, workspace):
     with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as archive:
         archive.row_factory = sqlite3.Row
         if (archive.execute("PRAGMA application_id").fetchone()[0] != ARCHIVE_ID
-                or archive.execute("PRAGMA user_version").fetchone()[0] not in (3, 4, 5, 6, 7)):
+                or archive.execute("PRAGMA user_version").fetchone()[0] not in (3, 4, 5, 6, 7, 8, 9)):
             raise UserError("来源需为受支持版本的 SuperAI history-only 备份")
         archive.execute("BEGIN")
         if archive.execute("PRAGMA quick_check").fetchone()[0] != "ok":
@@ -545,7 +545,8 @@ def _prepare_run(db, path, project, attempt, task, context_limit, context_ids,
                                   "bubblewrapPath": str(Path(bwrap).resolve())})
     else:
         selection_details["codexPath"] = selection_details["executable"]
-        selection_details["executionPolicy"] = {"approvalPolicy": "never", "sandbox": "read-only"}
+        selection_details["executionPolicy"] = {"approvalPolicy": "never", "sandbox": "read-only",
+                                                 "model": "gpt-6.2-sol", "reasoningEffort": "low"}
         if sys.platform == "win32":
             selection_details["executionPolicy"]["windowsSandbox"] = "unelevated"
     active_attempts = [row[0] for row in db.execute(

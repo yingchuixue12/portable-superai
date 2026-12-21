@@ -117,7 +117,8 @@ def execute_run(path, attempt):
                      "executable": executable, "adapterVersion": adapter_version,
                      "platform": sys.platform}
         if agent == "codex":
-            policy = {"approvalPolicy": "never", "sandbox": "read-only"}
+            policy = {"approvalPolicy": "never", "sandbox": "read-only",
+                      "model": "gpt-6.2-sol", "reasoningEffort": "low"}
             if sys.platform == "win32":
                 policy["windowsSandbox"] = "unelevated"
             policy.update(selection.get("executionPolicy", {}))
@@ -141,8 +142,9 @@ def execute_run(path, attempt):
                 if not executable:
                     raise FileNotFoundError("Codex CLI unavailable")
                 answer_file = output_dir / "answer.txt"
-                command = [executable, "exec", "--json", "-c",
-                           "approval_policy=" + encode(policy["approvalPolicy"]),
+                command = [executable, "exec", "--json", "--model", policy["model"],
+                           "-c", "model_reasoning_effort=" + encode(policy["reasoningEffort"]),
+                           "-c", "approval_policy=" + encode(policy["approvalPolicy"]),
                            "--disable", "hooks", "--disable", "plugins", "-c", "mcp_servers={}",
                            "--ephemeral", "--skip-git-repo-check", "--sandbox", policy["sandbox"], "-o", str(answer_file), "-"]
                 if "windowsSandbox" in policy:
