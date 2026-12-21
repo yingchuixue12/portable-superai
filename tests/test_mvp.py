@@ -65,6 +65,7 @@ class MvpTests(unittest.TestCase):
             prompts.append(prompt)
             self.assertEqual(Path(kwargs["cwd"]), self.workspace)
             self.assertIn("--ephemeral", command)
+            self.assertIn('approval_policy="never"', command)
             self.assertEqual(command[command.index("--sandbox") + 1], "read-only")
             if len(prompts) == 1:
                 self.assertIn("DEMO=", prompt["history"][0]["text"])

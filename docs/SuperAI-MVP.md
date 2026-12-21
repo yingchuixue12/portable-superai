@@ -49,7 +49,7 @@ Ubuntu 可用 background 通过独立进程运行，任务快照已在启动前�
 
 备份通过 SQLite 一致性快照创建，携带项目、原文、任务及已保存回答，原生日志及项目文件仍引用原位置。receive-history 选择一个已无未知执行的项目，在指定本机目录建立上下文，原始运行记录留在历史备份可查。已有条目按来源去重，新增撤回记录可以增量接收。接回后需给新任务使用新 attempt，历史中的尝试 ID 保留其来源含义。备份使用独立数据库类型，只能从 history、inspect、projects 查询。
 
-旧的 v1 API 是产品设计参考，本轮 CLI 采用这里明确的最小接口。后续在真实场景支持下迁移，接口演进及旧记录兼容需另有测试。Windows 实际执行、真实 ZCode 账号调用、ZCode 安全文件访问、按项目自动分类的全库迁移、原生取消、无完成证据的任务自动恢复及长期经验规则仍在后续范围。
+旧的 v1 API 是产品设计参考，本轮 CLI 采用这里明确的最小接口。后续在真实场景支持下迁移，接口演进及旧记录兼容需另有测试。Windows 后台执行、真实 ZCode 账号调用、ZCode 安全文件访问、按项目自动分类的全库迁移、原生取消、无完成证据的任务自动恢复及长期经验规则仍在后续范围。
 
 ## 通过条件
 
@@ -151,3 +151,15 @@ handoff-export 要求 completed 尝试有 intent、来源相符且摘要完整�
 导出记录 delivery.source 为 local-git，externalStatus 为 unknown，保留来源尝试、结果清单摘要、执行关联和观测时间。外部评审与合入状态需要后续交付适配器补齐。JSON 复用收取的加锁、原子发布和幂等重试规则。目标文件应位于源码目录之外。
 
 handoff-assess 仅读包及接收目录，不打开来源数据库或联系模型。校验包及各文本摘要，独立核对 requiredEntries，并要求当前 plan-version、step-id 匹配交接。Git 核对同时检查目标分支与 HEAD 中的项目身份、祖先关系和必需文件，返回现场 HEAD、分支提交、文件摘要、缺项及观测时间。ready 只代表该次观察的本地依赖满足。ready 返回 assessmentHash，覆盖交接摘要、工作区和现场证据。handoff-run 要求显式传入该摘要，先复核，再在派单预留事务内复查。检查失败时不创建尝试。接收项目需已登记相同目录和归属，资料库须位于检出目录之外。实际派单附上交接选取的文本，原始任务和交接摘要随意图保存。当前使用同步只读 Codex，复核覆盖到预留时点，外部进程随后修改文件仍可能改变执行现场。
+
+## Windows 真实交接补充验收
+
+Windows 10 22H2、Python 3.11.13、独立 Codex CLI 0.179.0，经 catbee 中转使用 gpt-6.1-sol、low 强度完成 B。临时 CODEX_HOME 显式配置 approval_policy=never 及 windows.sandbox=unelevated，执行仍使用 --sandbox read-only。B 实际读取合成文件并核对上游文本，返回 COUNT=22，重放与收取均通过，临时凭据配置已清理。执行 completed 只表示 CLI 成功返回非空回答，任务预期另以实际读取证据和期望输出核对。物理介质验收继续独立记录。
+
+本项目后续模型验收统一使用 gpt-6.2-sol，推理强度限 low 或 medium，由任务需要选取。该约定适用于后续派出的验收任务。
+
+## 非交互 Codex 执行策略
+
+新 Codex 尝试在预留事务内保存 executionPolicy，明确 approvalPolicy=never、sandbox=read-only。Windows 采用已实测的 windowsSandbox=unelevated，执行参数从冻结策略生成。旧尝试缺少 executionPolicy 时使用相同平台默认值，原始快照保持可读。执行回执保存实际策略。策略只作用于子进程，模型与 provider 沿用该次 CODEX_HOME 的配置。Windows PowerShell 启动曾出现 0xC0000142，工具失败与最终回答分开留证，验收须实际读取文件并核对答案。
+
+doctor 返回 Codex 的 approvalPolicy 和 Windows 沙箱模式，便于现场核对实际执行默认值。Windows 的 py 启动器可能指向已移除的解释器，验收使用 python 或 sys.executable 的完整路径。

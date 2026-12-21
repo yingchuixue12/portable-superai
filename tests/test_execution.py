@@ -39,6 +39,50 @@ class ExecutionTests(unittest.TestCase):
             self.assertTrue(superai.prepare_run(self.store, "demo", attempt, "Read synthetic input"))
         return superai.inspect(self.store, attempt)
 
+    def test_windows_policy_is_frozen_and_used_by_normal_run(self):
+        commands = []
+
+        def external(command, **kwargs):
+            commands.append(command)
+            Path(command[command.index("-o") + 1]).write_text("POLICY_OK", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(superai.sys, "platform", "win32"), \
+                patch.object(superai.shutil, "which", return_value="codex"), \
+                patch.object(superai.subprocess, "run", side_effect=external):
+            status, record = self.cli("run", "--project", "demo", "--attempt", "windows-policy",
+                                      "--task", "Read synthetic input")
+        self.assertEqual(status, 0)
+        expected = {"approvalPolicy": "never", "sandbox": "read-only", "windowsSandbox": "unelevated"}
+        self.assertEqual(record["context_selection"]["executionPolicy"], expected)
+        self.assertEqual(record["execution"]["executionPolicy"], expected)
+        self.assertIn('approval_policy="never"', commands[0])
+        self.assertIn('windows.sandbox="unelevated"', commands[0])
+        self.assertEqual(commands[0][commands[0].index("--sandbox") + 1], "read-only")
+        self.assertEqual(self.cli("run", "--project", "demo", "--attempt", "windows-policy",
+                                  "--task", "Read synthetic input"), (status, record))
+
+    def test_legacy_windows_reservation_uses_observable_policy_defaults(self):
+        self.reserve("legacy-policy")
+        with superai.database(self.store) as db:
+            row = db.execute("SELECT context_selection FROM runs WHERE id='legacy-policy'").fetchone()
+            selection = json.loads(row[0])
+            selection.pop("executionPolicy", None)
+            db.execute("UPDATE runs SET context_selection=? WHERE id='legacy-policy'", (json.dumps(selection),))
+
+        def external(command, **kwargs):
+            self.assertIn('windows.sandbox="unelevated"', command)
+            self.assertIn('approval_policy="never"', command)
+            Path(command[command.index("-o") + 1]).write_text("LEGACY_OK", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 0)
+
+        with patch.object(codex_executor.sys, "platform", "win32"), \
+                patch.object(superai.subprocess, "run", side_effect=external):
+            record = superai.execute_run(self.store, "legacy-policy")
+        self.assertEqual(record["state"], "completed")
+        self.assertNotIn("executionPolicy", record["context_selection"])
+        self.assertEqual(record["execution"]["executionPolicy"]["windowsSandbox"], "unelevated")
+
     def test_cli_task_intent_and_execution_identity_survive_replay_and_collection(self):
         def external(command, **kwargs):
             Path(command[command.index("-o") + 1]).write_text("INTENT_OK", encoding="utf-8")
