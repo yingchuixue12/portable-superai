@@ -156,4 +156,4 @@ handoff-assess 仅读包及接收目录，不打开来源数据库或联系模�
 
 Windows 10 22H2、Python 3.11.13、独立 Codex CLI 0.179.0，经 catbee 中转使用 gpt-6.1-sol、low 强度完成 B。临时 CODEX_HOME 显式配置 approval_policy=never 及 windows.sandbox=unelevated，执行仍使用 --sandbox read-only。B 实际读取合成文件并核对上游文本，返回 COUNT=22，重放与收取均通过，临时凭据配置已清理。执行 completed 只表示 CLI 成功返回非空回答，任务预期另以实际读取证据和期望输出核对。物理介质验收继续独立记录。
 
-本项目后续模型验收统一使用 gpt-6.1-sol，推理强度限 low 或 medium，由任务需要选取。该约定适用于后续派出的验收任务。
+本项目后续模型验收统一使用 gpt-6.2-sol，推理强度限 low 或 medium，由任务需要选取。该约定适用于后续派出的验收任务。

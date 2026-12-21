@@ -245,4 +245,4 @@ Windows 后续已在验收目录安装官方独立 Codex CLI 0.179.0，进程级
 
 Windows 真实 B 后续已通过。按用户约定统一使用 gpt-6.1-sol、low 推理强度及 catbee 中转，新凭据仅写入临时 CODEX_HOME，试验结束清理。临时配置显式设置 approval_policy=never 和 Windows unelevated 只读沙箱后，读取 values.txt 的命令成功，B 于 85.58 秒返回 COUNT=22。任务重放、answer/execution 收取及收取重放全部通过，工作树干净，文件摘要保持。脱敏证据保存在 artifacts/windows-live-61sol.json。此前模型返回无法读取的回答时，CLI 仍退出成功，completed 表示执行返回，任务目标另外按文件读取证据和预期回答验收。Windows 桌面版全局配置沿用原值，本次按独立验收配置调用。
 
-本次 B 的前两次子命令以 -1073741502 失败，随后只读命令执行成功并读取 COUNT=21，最终回答 COUNT=22。命令启动兼容问题保留为待改进项，成功回答和工具证据分别核对。后续本项目模型验收遵循用户指定的 gpt-6.1-sol、low/medium 范围。
+本次 B 的前两次子命令以 -1073741502 失败，随后只读命令执行成功并读取 COUNT=21，最终回答 COUNT=22。命令启动兼容问题保留为待改进项，成功回答和工具证据分别核对。后续本项目模型验收按用户最新纠正统一使用 gpt-6.2-sol、low/medium 范围，禁止使用 6.3。上面的 6.1-sol 为已经完成的历史实测记录。
